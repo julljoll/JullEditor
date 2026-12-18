@@ -16,8 +16,9 @@
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/vercel": "^10.0.8",
-    "@google/genai": "^2.32.0",
     "astro": "^6.4.8",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2",
     "typescript": "^5.9.3"
   },
   "private": true,

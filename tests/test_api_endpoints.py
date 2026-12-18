@@ -92,6 +92,43 @@ def test_articles_history_endpoint():
     assert "articles" in data
     assert isinstance(data["articles"], list)
 
+
+def test_save_generated_article_keeps_source_with_article(monkeypatch):
+    import importlib
+
+    backend_app = importlib.import_module("backend.app")
+    saved_sources = []
+
+    def fake_save_source(filename, content):
+        saved_sources.append((filename, content))
+        return {"status": "success", "filename": "fuente.md", "path": "Articulos Generados/inputs/fuente.md"}
+
+    def fake_save_article(title, markdown_content, metadata):
+        assert markdown_content == "# Borrador\n\nTexto del artículo."
+        return {
+            "status": "success",
+            "filename": "borrador.md",
+            "astro_filename": "borrador.md",
+            "path": "Articulos Generados/borrador.md",
+            "astro_path": "Articulos Generados/astro_ready/borrador.md",
+        }
+
+    monkeypatch.setattr(backend_app, "save_rag_source", fake_save_source)
+    monkeypatch.setattr(backend_app, "save_final_article", fake_save_article)
+    response = client.post(
+        "/api/save-generated-article",
+        json={
+            "title": "Borrador",
+            "markdown_content": "# Borrador\n\nTexto del artículo.",
+            "source_title": "fuente-local.md",
+            "source_text": "Documento fuente original para conservar.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert saved_sources == [("fuente-local.md", "Documento fuente original para conservar.")]
+    assert response.json()["source"]["path"] == "Articulos Generados/inputs/fuente.md"
+
 def test_generate_header_image_endpoint():
     payload = {
         "title": "Prueba de Banner Cyber-Legal",

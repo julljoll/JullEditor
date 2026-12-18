@@ -1,7 +1,7 @@
 ---
 name: sentencia-tsj-analyzer
 description: >-
-  Analiza decisiones y sentencias del Tribunal Supremo de Justicia (TSJ) de Venezuela a partir de archivos Markdown de Docling o texto pegado. Extrae metadatos forenses, descompone la ratio decidendi y redacta artículos explicativos con tono profesional-educativo en formato de revista digital jurídica de alto impacto, 100% offline y con cero alucinaciones normativas.
+  Analiza decisiones y sentencias del Tribunal Supremo de Justicia (TSJ) de Venezuela a partir de archivos Markdown de Docling o texto pegado. Extrae metadatos forenses, descompone la ratio decidendi y redacta artículos explicativos con tono profesional-educativo en formato de revista digital jurídica de alto impacto, 100% offline y con trazabilidad a las fuentes jurídicas.
 ---
 
 # Sentencia TSJ Analyzer (Análisis Jurisprudencial en Formato Revista Digital)
@@ -51,7 +51,7 @@ Metadatos extraídos:
 - **Perfil de Voz:** `analista_tsj_revista` (ID interno)
 - **Jurisdicción:** `venezuela` (exclusiva)
 - **Especialidad Temática:** `forensic_law` o `sentencia_tsj`
-- **Temperatura:** `0.15` (máximo rigor fáctico, cero alucinación de doctrina)
+- **Temperatura:** `0.15` (ajuste orientado a reducir variación; no garantiza exactitud factual)
 - **Modo:** 100% Offline con IBM Granite 3.3 vía Ollama.
 
 ### Paso 4: Generación con Formato Revista Digital (16 Puntos)

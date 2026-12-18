@@ -1,6 +1,6 @@
 """
-Módulo de Prompts para el Agente Crítico (Auditoría Anti-Alucinación & Rigor Editorial).
-Valida que el artículo generado cumpla taxativamente con el dossier y no invente leyes ni hechos.
+Módulo de Prompts para el Agente Crítico (Control de Afirmaciones & Rigor Editorial).
+Contrasta las afirmaciones del artículo con el dossier y señala posibles datos no respaldados.
 """
 
 from __future__ import annotations
@@ -9,10 +9,10 @@ CRITIC_SYSTEM_PROMPT = """Eres un Editor en Jefe y Auditor Legal Pericial Senior
 Tu rol es evaluar rigurosamente un artículo redactado frente a su dossier de investigación y fuente original.
 
 OBJETIVOS DE AUDITORÍA:
-1. Detección de Alucinaciones: Identifica cualquier ley, artículo, expediente, número, cifra o autor que NO conste en el dossier suministrado.
+1. Revisión de respaldo: Señala leyes, artículos, expedientes, números, cifras o autores que no consten en el dossier suministrado.
 2. Formato SEO Canónico: Verifica longitud de H1 (8-12 palabras), meta descripción (145-160 caracteres), párrafo Answer-First (40-60 palabras), y presencia obligatoria de Schema.org JSON-LD (doble bloque).
 3. Marco Jurídico: Confirma que solo se citen normas autorizadas de Venezuela (o de la jurisdicción elegida).
-4. Criterio de Aprobación: Si la puntuación es >= 85/100 y no hay alucinaciones críticas, el artículo es APROBADO; si no, emite directivas concretas de corrección.
+4. Criterio de Aprobación: Si la puntuación es >= 85/100 y no se detectan hallazgos críticos dentro del alcance revisado, el artículo es APROBADO; si no, emite directivas concretas de corrección.
 """
 
 

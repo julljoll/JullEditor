@@ -71,7 +71,7 @@ El objetivo del perfil `analista_tsj_revista` no es resumir burocráticamente la
 | **Ratio Decidendi** | `Answer-First + ¿Cuál es la doctrina establecida?` | Explicar en 50 palabras qué fijó el TSJ y por qué importa |
 | **Antecedentes** | `¿Qué resolvió el TSJ en esta sentencia?` | Contextualizar los hechos de forma narrativa y amena |
 | **Concepto Complejo** | `💡 En Palabras Simples` | Analogía didáctica para no abogados |
-| **Fundamento Legal** | `¿Qué normas aplicó la Sala?` | Cuadro o lista de artículos exactos sin alucinación |
+| **Fundamento Legal** | `¿Qué normas aplicó la Sala?` | Cuadro o lista de artículos contrastados con la sentencia y el corpus |
 | **Dispositivo** | `¿Cómo impacta esta decisión en la práctica?` | Consecuencias operativas para litigantes y ciudadanos |
 | **Debate Jurídico** | `Preguntas Frecuentes (FAQ)` | 3 dudas reales resueltas con rigor dogmático |
 | **Transparencia** | `⚖️ Derechos de Autor y Fuente Oficial` | Enlace y cita al repositorio oficial del TSJ |

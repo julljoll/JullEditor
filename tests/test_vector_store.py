@@ -97,5 +97,5 @@ def test_retrieve_legal_context_integration():
     """Verifica que retrieve_legal_context devuelva un corpus legal estructurado y con advertencias."""
     output = retrieve_legal_context("acceso indebido a sistemas y evidencia forense", theme="cybersecurity")
     assert "CORPUS JURÍDICO VENEZOLANO AUTORIZADO" in output
-    assert "ADVERTENCIA ESTRICTA CONTRA ALUCINACIÓN DE LEYES" in output
+    assert "NOTA DE REVISIÓN JURÍDICA Y ALCANCE DEL CORPUS" in output
     assert "Delitos Informáticos" in output or "CRBV" in output

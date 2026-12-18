@@ -227,12 +227,12 @@ TEXTO FUENTE A ANALIZAR, TRADUCIR Y TRANSFORMAR EDITORIALMENTE:
 {article_source_text}
 \"\"\"
 
-INSTRUCCIÓN FINAL (REINTERPRETACIÓN INTEGRAL, MÁXIMA FIDELIDAD, CERO ALUCINACIÓN + FORMATO MARKDOWN ESTRICTO PARA WORDPRESS):
+INSTRUCCIÓN FINAL (REINTERPRETACIÓN INTEGRAL, FIDELIDAD A LA FUENTE Y CONTROL DE AFIRMACIONES + FORMATO MARKDOWN ESTRICTO PARA WORDPRESS):
 Genera el artículo completo en ESPAÑOL respetando estrictamente el formato MARKDOWN (GitHub Flavored Markdown) para garantizar compatibilidad total y preservación de estilos al copiar a WordPress (Gutenberg):
 - **FORMATO MARKDOWN ESTRICTO:** Redacta exclusivamente en Markdown estándar (# para H1, ## para H2, > para callouts, **negrita**, [enlace](url), etc.). Esto permite que al transferir a WordPress se mantenga el 100% de la jerarquía, cajas de resumen, enlaces y diseño visual.
 - **REINTERPRETACIÓN PROFUNDA:** Reinterpreta todo el contenido del texto fuente utilizando tus propias palabras y vocabulario técnico en español para evitar duplicados o traducciones literales.
 - **FIDELIDAD SEMÁNTICA TOTAL (SIN INVENTAR NADA):** Mantén con absoluta exactitud el sentido original, los hechos, los datos y las conclusiones de la fuente. Está prohibido inventar cifras o afirmaciones que la fuente no contenga.
-- **CERO ALUCINACIONES LEGALES:** Cita únicamente normas reales del corpus o de la lista autorizada de la jurisdicción seleccionada. Prohibido inventar leyes, artículos o sentencias.
+- **CONTROL DE AFIRMACIONES LEGALES:** Cita normas solo cuando estén respaldadas por el corpus o la lista autorizada de la jurisdicción seleccionada. No inventes leyes, artículos ni sentencias; señala cuando falte sustento.
 1. Inicia inmediatamente con el Título H1 (#) de 8-12 palabras con la palabra clave primaria (NUNCA escribas "### Título H1:" ni uses etiquetas; escribe directamente `# [Tu Título Real]`).
 2. Coloca inmediatamente debajo del H1 el bloque de Meta Descripción como blockquote: `> **Meta descripción:** [Texto...]` de 145-160 caracteres (NUNCA crees un encabezado `## Meta Descripción`).
 3. Inserta la cinta horizontal de metadatos SEO.

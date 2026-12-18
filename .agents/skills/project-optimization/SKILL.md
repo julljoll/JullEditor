@@ -1,6 +1,6 @@
 ---
 name: project-optimization
-description: Skill canónico que orienta la optimización profesional de JullEditor v4.0. Lee el PLAN_MAESTRO.md y ejecuta las fases paso a paso. Garantiza que cada cambio cumpla con las restricciones del proyecto (100% Python, offline-first, SemVer, anti-alucinación, Venezuela exclusiva).
+description: Skill canónico que orienta la optimización profesional de JullEditor v4.0. Lee el PLAN_MAESTRO.md y ejecuta las fases paso a paso. Garantiza que cada cambio cumpla con las restricciones del proyecto (100% Python, offline-first, SemVer, control de afirmaciones no respaldadas, Venezuela exclusiva).
 ---
 
 # Skill: Optimización Profesional JullEditor v4.0

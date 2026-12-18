@@ -59,8 +59,8 @@ load_dotenv()
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 # Modelo por defecto para la creación de artículos: Microsoft Phi-4-mini (3.8B,
 # cuantización Q4_K_M de fábrica ≈ 2.5–3 GB). Ajustable vía env GRANITE_MODEL.
-DEFAULT_GRANITE_MODEL = os.getenv("GRANITE_MODEL", "phi4-mini-jull")
-FAST_MODEL = os.getenv("FAST_MODEL", "phi4-mini-jull")
+DEFAULT_GRANITE_MODEL = os.getenv("GRANITE_MODEL", "granite3.3:8b")
+FAST_MODEL = os.getenv("FAST_MODEL", "granite3.3:8b")
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096"))
 NUM_CTX = int(os.getenv("NUM_CTX", "8192"))
 KEEP_ALIVE = os.getenv("KEEP_ALIVE", "30m")
@@ -80,7 +80,7 @@ HTTP_422_UNPROCESSABLE = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 generation_semaphore = asyncio.Semaphore(1)
 active_client: httpx.AsyncClient | None = None
 
-# Temperaturas predeterminadas por especialidad temática (Anti-alucinación y rigor fáctico 0.2 - 0.3)
+# Temperaturas predeterminadas por especialidad; no garantizan exactitud factual.
 THEME_TEMPERATURES = {
     "sentencia_tsj": 0.15,
     "legal_tech": 0.2,
@@ -246,6 +246,8 @@ class DoclingParseRequest(BaseModel):
 class SaveArticleRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=300)
     markdown_content: str = Field(..., min_length=10, max_length=1000000)
+    source_text: str | None = Field(default=None, max_length=120000)
+    source_title: str | None = Field(default=None, max_length=300)
     theme: str | None = Field("cybersecurity", max_length=50)
     model: str | None = Field("phi4-mini-jull", max_length=100)
     tone: str | None = Field("conversational", max_length=50)
@@ -490,6 +492,18 @@ async def save_generated_article_endpoint(req: SaveArticleRequest):
     redactado por IBM Granite en el directorio 'Articulos Generados/', titulado con el nombre del artículo.
     """
     try:
+        source_result = None
+        if req.source_text and req.source_text.strip():
+            source_result = save_rag_source(
+                req.source_title or f"fuente_{req.title}.md",
+                req.source_text,
+            )
+            if source_result.get("status") != "success":
+                raise HTTPException(
+                    status_code=500,
+                    detail=source_result.get("message", "No se pudo conservar el documento fuente."),
+                )
+
         metadata = {
             "theme": req.theme,
             "model": req.model,
@@ -505,6 +519,11 @@ async def save_generated_article_endpoint(req: SaveArticleRequest):
         )
         if res.get("status") == "error":
             raise HTTPException(status_code=500, detail=res.get("message"))
+        if source_result:
+            res["source"] = {
+                "filename": source_result["filename"],
+                "path": source_result["path"],
+            }
         return res
     except Exception as e:
         logger.error(f"Error guardando artículo generado: {e}")

@@ -1,8 +1,8 @@
 # JullEditor
 
 <p align="center">
-  <strong>Estudio editorial y pericial para crear, revisar y preparar artículos técnicos y jurídicos.</strong><br>
-  Una interfaz Astro, un backend FastAPI y motores locales con opción de proveedores cloud en el Studio.
+  <strong>Estudio editorial para crear, editar y preparar artículos técnicos y jurídicos.</strong><br>
+  Una interfaz Astro conectada a FastAPI y a IBM Granite mediante Ollama local.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Interfaz principal:** el Estudio Redactor se abre en `/` y también está disponible en `/studio`. Google Gemini, OpenAI, Anthropic y Ollama se pueden seleccionar para sus acciones y chat. Si eliges un proveedor cloud, el texto de la solicitud se envía a ese proveedor; el modo local requiere una instancia Ollama accesible al backend.
+> **Interfaz principal:** Studio está disponible en `/` y `/studio`; Writer en `/writer`. La generación y el chat del MVP usan IBM Granite local a través de FastAPI y Ollama. El asistente puede equivocarse: confirma las referencias en las fuentes y revisa los resultados de validación.
 
 > **Recomendación de uso:** el panel está diseñado para computadoras y aprovecha monitores amplios para mostrar edición, configuración y auditoría en paralelo. En pantallas estrechas los paneles se apilan sin ocultar funciones.
 
@@ -26,7 +26,7 @@
 |---|---|
 | Instalar y arrancar la aplicación en mi equipo | [Inicio local](#inicio-local) |
 | Elegir una fuente, tema y modo de edición | [Flujo de trabajo](#flujo-de-trabajo) |
-| Configurar Google, OpenAI, Anthropic u Ollama para Studio | [Elegir un motor de IA](#elegir-un-motor-de-ia) |
+| Configurar IBM Granite con Ollama local | [Motor local](#motor-local-ibm-granite) |
 | Desplegar en Vercel o con Docker | [Despliegues](#despliegues) |
 | Copiar, preparar o imprimir un artículo | [Exportar, publicar e imprimir](#exportar-publicar-e-imprimir) |
 | Ejecutar las comprobaciones | [Verificación](#verificación) |
@@ -37,7 +37,8 @@
 
 | Área | Función |
 |---|---|
-| **Studio** (`/`, `/studio`) | Entrada principal de la aplicación: acciones de generación, resumen, transformación y chat editorial; integra las comprobaciones estáticas del catálogo y la taxonomía filtrable. |
+| **Studio** (`/`, `/studio`) | Configura tema, tono, estilo revista/clásico/Astro, jurisdicción, modelo y extensión; importa fuentes, genera artículos, edita Markdown, revisa la vista segura y guarda o publica. |
+| **Writer** (`/writer`) | Chat editorial local y editor Markdown con la misma vista previa sincronizada y sanitizada que Studio. |
 | **Artículos publicados** (`/<slug>`) | Las páginas de artículos existentes se mantienen accesibles desde sus URLs. |
 | **Backend** | FastAPI ofrece la API, el motor local y las integraciones del Studio. |
 | **Contenido** | Corpus local de fuentes venezolanas y técnicas para apoyar el trabajo editorial. |
@@ -47,24 +48,24 @@
 ```mermaid
 flowchart LR
     U[Persona usuaria] --> A[Astro: Studio y artículos publicados]
-    A -->|proxy /backend-api/| F[FastAPI]
-    F -->|/api/generate-stream| O[Ollama local]
-    F -->|Studio: proveedor local| O
-    F -->|Studio: si se selecciona| C[Google, OpenAI o Anthropic]
+    A -->|proxy server-side /backend-api/| F[FastAPI]
+    F -->|generación y chat| O[IBM Granite · Ollama local]
+    F -->|contexto local cuando aplica| R[Corpus jurídico local]
 ```
 
 En un despliegue local, `run.py` inicia Astro y FastAPI. En Vercel se despliega Astro; FastAPI y, cuando se usa, Ollama deben ejecutarse en una infraestructura externa accesible.
 
 ## Flujo de trabajo
 
-### Studio: redactar, editar o reversionar
+### Studio y Writer: redactar, editar o revisar
 
-1. Abre `/` o `/studio` y selecciona el proveedor local o uno de los proveedores cloud configurados en FastAPI.
-2. Elige generación, resumen, transformación o reversionado por URL; también puedes editar el Markdown y continuar en el chat.
-3. Revisa el borrador en la vista Revista, Editor Markdown o Vista CMS.
-4. Usa las secciones integradas de **Control de calidad** y **Taxonomía** para revisar metadatos estáticos y filtrar los artículos publicados.
+1. Abre Studio y elige las opciones editoriales, el modelo IBM Granite y la extensión.
+2. Pega notas, carga un `.md`, `.txt` o `.json` local, o usa el extractor de URL cuando tengas conexión.
+3. Edita el Markdown; la vista visual se actualiza al escribir y sanitiza el HTML antes de renderizarlo.
+4. Ejecuta la auditoría SEO/legal, guarda el borrador y, tras revisarlo, publícalo en la colección Astro.
+5. En Writer puedes conversar con Granite sobre el borrador abierto y decidir si aplicas una respuesta.
 
-El reversionado por URL solo extrae contenido cuando se proporciona una URL. La selección de proveedor y el contenido de la solicitud se envían a FastAPI; si seleccionas un motor cloud, el contenido se envía al proveedor correspondiente.
+Las llamadas de generación, chat y estado salen del navegador solo hacia la ruta proxy de Astro (`/backend-api/`), que reenvía las solicitudes a FastAPI. No se envían solicitudes del navegador directamente a proveedores de modelos.
 
 ### Temas y enfoques
 
@@ -139,35 +140,16 @@ Para operar Astro directamente, ejecuta sus comandos desde `frontend/` (la API F
 | `npm run build` | Build de producción |
 | `npm run preview` | Previsualiza el build |
 
-## Elegir un motor de IA
+## Motor local IBM Granite
 
-### Qué motor usa cada sección
-
-| Interfaz | Motores disponibles |
-|---|---|
-| Studio — endpoint principal de generación (`/api/generate-stream`) | Ollama local |
-| `/` y `/studio` — acciones y chat (`/api/ai-action`, `/api/ai-chat`) | Google Gemini, OpenAI Chat Completions, Anthropic Messages u Ollama local |
-
-Los adaptadores del Studio usan las APIs oficiales de esos proveedores cloud. No implican compatibilidad cloud para `/api/generate-stream`.
-
-### Configuración del backend
-
-Define las variables en el entorno de **FastAPI**, nunca en el frontend ni en variables `PUBLIC_*` de Astro:
+Configura Ollama y un modelo IBM Granite accesible desde el proceso FastAPI:
 
 | Variable | Se usa para |
 |---|---|
-| `GEMINI_API_KEY` | Credencial de Google Gemini |
-| `GEMINI_MODEL` | ID de modelo de Gemini |
-| `OPENAI_API_KEY` | Credencial de OpenAI |
-| `OPENAI_MODEL` | ID de modelo de OpenAI |
-| `ANTHROPIC_API_KEY` | Credencial de Anthropic |
-| `ANTHROPIC_MODEL` | ID de modelo de Anthropic |
 | `OLLAMA_BASE_URL` | URL base de Ollama accesible desde FastAPI |
-| `OLLAMA_MODEL` | Modelo local seleccionado por el Studio |
+| `GRANITE_MODEL` | Modelo IBM Granite usado por la generación |
 
-Los proveedores cloud requieren que estén configurados tanto la clave como el modelo correspondiente. Para inferencia local, el Studio usa `OLLAMA_MODEL` y puede recurrir a `GRANITE_MODEL`. Si FastAPI está en otro host o contenedor, `localhost` apunta a ese host/contenedor, no al equipo del navegador.
-
-El frontend envía la selección del proveedor y el contenido de la solicitud, pero no recoge ni guarda claves cloud. Si seleccionas Google, OpenAI o Anthropic, considera que el texto fuente y la conversación se transmiten al proveedor elegido y aplica sus condiciones de privacidad.
+El Studio ofrece `granite3.3:8b` y `granite3.3:2b`; el modelo debe estar instalado en Ollama. Si FastAPI está en otro host o contenedor, `localhost` apunta a ese host/contenedor, no al equipo del navegador. La importación de URLs sí requiere conectividad; los documentos locales y el modelo no.
 
 ## Despliegues
 
@@ -231,18 +213,18 @@ El Studio incorpora un extractor y limpiador de fuentes web (`/backend-api/api/s
 
 | Acción | Dónde | Resultado |
 |---|---|---|
-| Copiar Markdown Astro | Studio (`/` o `/studio`) | Markdown con metadatos editoriales |
-| Copiar HTML CMS | Studio (`/` o `/studio`) | HTML para copiar y revisar en el CMS |
-| Descargar `.md` | Studio (`/` o `/studio`) | Archivo Markdown del borrador |
+| Guardar borrador | Studio | Conserva Markdown, HTML y una copia de la fuente en el backend local |
+| Publicar | Studio | Publica el borrador guardado en `frontend/src/content/blog/` |
+| Copiar o descargar `.md` | Studio | Exporta el borrador revisado |
 | Imprimir artículo | Página del artículo | Abre el diálogo de impresión del navegador; desde ahí se puede elegir una impresora o guardar como PDF |
 
-Las antiguas páginas independientes `/writer`, `/qa`, `/tags` y `/tags/[tag]` ya no se publican. Las comprobaciones de catálogo y el filtro temático están integrados en el Studio; las páginas publicadas de artículos conservan sus rutas.
+El catálogo y su taxonomía se consultan desde FastAPI; Writer comparte el mismo componente de edición y vista previa que Studio. Las páginas publicadas de artículos conservan sus rutas.
 
-La pestaña **Vista CMS** del Studio se describe en la interfaz como simulación Gutenberg/Sitejet; no es una integración oficial ni garantiza una renderización idéntica en esos servicios.
+La vista previa de Markdown es una representación de lectura sanitizada; revisa el artículo final en el sitio Astro después de publicarlo.
 
 | Atajo | Comportamiento |
 |---|---|
-| `Enter` en el campo del chat del Studio | Envía el mensaje al proveedor seleccionado. |
+| `Enter` en la instrucción de Writer | Envía el mensaje a FastAPI para procesarlo con IBM Granite local. |
 | `Ctrl+P` (Windows/Linux) o `Cmd+P` (macOS) | Atajo estándar del navegador para abrir el diálogo de impresión; también está disponible el botón **Imprimir Formato Oficio** en la página del artículo. |
 
 No hay otros atajos globales propios de la aplicación documentados actualmente.
@@ -257,23 +239,23 @@ JullEditor está orientado a la producción editorial sobre informática forense
 - Ley de Infogobierno, Manual Único de Cadena de Custodia de Evidencias (2017), materiales de CENIF, normativas SUSCERTE y documentos de jurisprudencia del TSJ.
 - Referencias técnicas como ISO/IEC 27037, ISO/IEC 27042, RFC 3227 y NIST SP 800-86.
 
-El enfoque jurídico principal es Venezuela. La cobertura depende de las fuentes disponibles en el corpus y del flujo utilizado; la presencia de una fuente no sustituye la comprobación de su vigencia y aplicabilidad. El contenido generado es un borrador de apoyo: verifica las citas y el análisis antes de publicarlo o utilizarlo profesionalmente. El uso de un proveedor cloud también cambia dónde se procesa el texto fuente.
+El enfoque jurídico principal es Venezuela. La cobertura depende de las fuentes disponibles en el corpus y del flujo utilizado; la presencia de una fuente no sustituye la comprobación de su vigencia y aplicabilidad. El contenido generado es un borrador de apoyo: verifica las citas y el análisis antes de publicarlo o utilizarlo profesionalmente.
 
 ## Preguntas frecuentes y versionado
 
 <details>
 <summary><strong>¿Se puede trabajar sin conexión?</strong></summary>
-El flujo de generación con Ollama puede trabajar con fuentes locales sin enviar el prompt a un proveedor cloud. La instalación, la descarga de modelos, la extracción de una URL y el uso de proveedores cloud sí requieren conexión; la interfaz Astro también necesita ejecutarse junto a FastAPI.
+Con Python, Node.js, Ollama, las dependencias y el modelo ya instalados, se puede redactar con fuentes locales sin enviar el prompt a proveedores externos. La instalación inicial, la descarga del modelo y la extracción desde URLs requieren conexión; Astro también necesita FastAPI.
 </details>
 
 <details>
-<summary><strong>¿Las claves de API se guardan en el navegador?</strong></summary>
-No. El Studio no presenta un formulario de claves ni incluye credenciales en las solicitudes desde el frontend. Configúralas en el entorno privado de FastAPI. No pegues claves en el chat, el artículo ni los campos de texto.
+<summary><strong>¿Se necesitan claves de API?</strong></summary>
+No para el MVP: la generación y el chat utilizan IBM Granite local mediante Ollama. Las credenciales de proveedores externos no se solicitan ni se usan desde estas pantallas.
 </details>
 
 <details>
 <summary><strong>¿Las verificaciones de Control de calidad son pruebas de runtime?</strong></summary>
-No. Son comprobaciones estáticas sobre metadatos y descriptores de la colección durante el build; no ejercitan el backend, los proveedores de IA ni el comportamiento de ejecución.
+El resumen del catálogo es estático y se calcula durante el build. La auditoría SEO/legal del borrador es una llamada runtime a FastAPI; ninguno de estos controles certifica exactitud jurídica.
 </details>
 
 <details>
@@ -321,7 +303,7 @@ Las pruebas de proveedor usan mocks; no requieren credenciales reales ni llamada
 |---|---|
 | `backend/app.py` | FastAPI, endpoint principal de generación, publicación y healthcheck |
 | `backend/studio_ai.py` | Acciones y chat del Studio |
-| `backend/providers.py` | Contrato/adaptadores de Google, OpenAI, Anthropic y Ollama para Studio |
+| `backend/providers.py` | Adaptadores server-side; Studio y Writer del MVP limitan las solicitudes a Ollama local |
 | `backend/` | Otros módulos de generación, corpus/RAG, validaciones y exportación |
 | `frontend/src/pages/` | Studio, páginas de artículos publicados y proxy `/backend-api/` |
 | `frontend/src/content/blog/` | Colección de artículos Astro |
@@ -339,7 +321,4 @@ Las pruebas de proveedor usan mocks; no requieren credenciales reales ni llamada
 - [Astro](https://astro.build/)
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Ollama](https://ollama.com/)
-- [API de Gemini](https://ai.google.dev/api/generate-content)
-- [API de OpenAI Chat Completions](https://platform.openai.com/docs/api-reference/chat/create)
-- [API de Anthropic Messages](https://docs.anthropic.com/en/api/messages)
 - [Semantic Versioning](https://semver.org/lang/es/)

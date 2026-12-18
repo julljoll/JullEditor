@@ -1,0 +1,192 @@
+---
+import Base from '../layouts/Base.astro';
+import MarkdownWorkspace from './MarkdownWorkspace.astro';
+import UswdsIcon from './UswdsIcon.astro';
+---
+
+<Base
+  title="Writer — JullEditor"
+  description="Escribe y revisa artículos con el asistente editorial local de JullEditor."
+  activeNav="writer"
+  wide
+>
+  <section class="hero-editorial">
+    <div class="kicker">
+      <UswdsIcon name="edit" />
+      <span>JullEditor · Writer</span>
+    </div>
+    <h1>Escribe y revisa tu borrador</h1>
+    <p class="hero-lead">
+      Conversa con IBM Granite desde FastAPI y edita el Markdown junto a una vista visual sanitizada.
+      La revisión del asistente no certifica exactitud jurídica ni sustituye la validación de fuentes.
+    </p>
+  </section>
+
+  <div class="writer-layout">
+    <section class="studio-panel writer-assistant" aria-labelledby="writer-assistant-heading">
+      <div class="panel-header">
+        <h2 id="writer-assistant-heading" class="panel-title">Asistente editorial local</h2>
+        <span class="status-indicator-dot" aria-hidden="true"></span>
+      </div>
+      <p id="writer-model-status" class="form-hint" role="status" aria-live="polite">
+        Consultando el estado del modelo…
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="writer-model">Modelo IBM Granite</label>
+        <select id="writer-model" class="form-select" disabled>
+          <option value="granite3.3:8b">IBM Granite 3.3 8B</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="writer-jurisdiction">Jurisdicción</label>
+        <select id="writer-jurisdiction" class="form-select" disabled>
+          <option value="auto">Cargando opciones…</option>
+        </select>
+      </div>
+      <div id="writer-conversation" class="writer-conversation" aria-live="polite" aria-label="Conversación editorial"></div>
+      <form id="writer-chat-form">
+        <div class="form-group">
+          <label class="form-label" for="writer-instruction">¿Qué quieres revisar o redactar?</label>
+          <textarea
+            id="writer-instruction"
+            class="form-textarea"
+            rows="5"
+            maxlength="3000"
+            required
+            placeholder="Pide una revisión de claridad, estructura o estilo. Aporta las fuentes necesarias para cualquier afirmación jurídica."
+          ></textarea>
+        </div>
+        <button id="writer-send" class="btn-primary" type="submit" disabled>
+          <UswdsIcon name="edit" />
+          <span>Enviar a Granite</span>
+        </button>
+      </form>
+      <button id="writer-apply-response" class="btn-secondary writer-apply" type="button" disabled>
+        <UswdsIcon name="check_circle" />
+        <span>Usar la última respuesta como borrador</span>
+      </button>
+      <p id="writer-status" class="studio-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="studio-panel writer-document" aria-labelledby="writer-document-heading">
+      <div class="panel-header">
+        <h2 id="writer-document-heading" class="panel-title">Documento de trabajo</h2>
+        <span class="output-meta">Edición sincronizada</span>
+      </div>
+      <MarkdownWorkspace editorId="writer-markdown" heading="Markdown y vista visual" />
+    </section>
+  </div>
+
+  <script>
+    interface ChatMessage {
+      role: 'user' | 'assistant';
+      content: string;
+    }
+
+    const form = document.querySelector<HTMLFormElement>('#writer-chat-form');
+    const instruction = document.querySelector<HTMLTextAreaElement>('#writer-instruction');
+    const editor = document.querySelector<HTMLTextAreaElement>('#writer-markdown');
+    const conversation = document.querySelector<HTMLElement>('#writer-conversation');
+    const model = document.querySelector<HTMLSelectElement>('#writer-model');
+    const jurisdiction = document.querySelector<HTMLSelectElement>('#writer-jurisdiction');
+    const sendButton = document.querySelector<HTMLButtonElement>('#writer-send');
+    const applyButton = document.querySelector<HTMLButtonElement>('#writer-apply-response');
+    const status = document.querySelector<HTMLElement>('#writer-status');
+    const modelStatus = document.querySelector<HTMLElement>('#writer-model-status');
+    let messages: ChatMessage[] = [];
+    let lastResponse = '';
+
+    async function requestJson(path: string, init?: RequestInit) {
+      const response = await fetch(path, init);
+      const data = await response.json();
+      if (!response.ok) {
+        const detail = data.detail || data.error || data.message;
+        throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail || `HTTP ${response.status}`));
+      }
+      return data;
+    }
+
+    function addMessage(role: ChatMessage['role'], content: string) {
+      if (!conversation) return;
+      const item = document.createElement('div');
+      item.className = `writer-message writer-message-${role}`;
+      const heading = document.createElement('strong');
+      heading.textContent = role === 'user' ? 'Tú' : 'IBM Granite';
+      const body = document.createElement('p');
+      body.textContent = content;
+      item.append(heading, body);
+      conversation.append(item);
+      item.scrollIntoView({ block: 'nearest' });
+    }
+
+    async function loadWriterOptions() {
+      const options = await requestJson('/backend-api/api/editorial-options');
+      if (!model) return;
+      model.replaceChildren(...options.models.map((entry: { code: string; label: string }) =>
+        new Option(entry.label, entry.code, false, entry.code === options.defaults.model)));
+      jurisdiction?.replaceChildren(...options.jurisdictions.map((entry: { code: string; label: string }) =>
+        new Option(entry.label.replace(/^[^A-Za-z0-9À-ÿ]+/, '').trim(), entry.code, false, entry.code === options.defaults.jurisdiction)));
+      model.disabled = false;
+      if (jurisdiction) jurisdiction.disabled = false;
+      if (sendButton) sendButton.disabled = false;
+    }
+
+    async function checkModelStatus() {
+      try {
+        const data = await requestJson('/backend-api/api/ai-status');
+        if (modelStatus) modelStatus.textContent = data.message;
+        const dot = document.querySelector<HTMLElement>('.status-indicator-dot');
+        if (dot) dot.className = `status-indicator-dot ${data.connected ? 'online' : 'offline'}`;
+      } catch (error) {
+        if (modelStatus) modelStatus.textContent = error instanceof Error ? error.message : 'No se pudo consultar FastAPI.';
+      }
+    }
+
+    void loadWriterOptions().catch((error) => {
+      if (status) status.textContent = `No se pudieron cargar las opciones de FastAPI: ${error.message}`;
+    });
+    void checkModelStatus();
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const prompt = instruction?.value.trim();
+      if (!prompt || !editor || !sendButton) return;
+      sendButton.disabled = true;
+      if (status) status.textContent = 'Esperando respuesta del asistente local…';
+      try {
+        const result = await requestJson('/backend-api/api/ai-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages,
+            instruction: prompt,
+            current_article: editor.value,
+            model: model?.value || 'granite3.3:8b',
+            jurisdiction: jurisdiction?.value || 'auto',
+          }),
+        });
+        if (!result.success || typeof result.message !== 'string') {
+          throw new Error('FastAPI no devolvió una respuesta editorial válida.');
+        }
+        messages = [...messages, { role: 'user', content: prompt }, { role: 'assistant', content: result.message }].slice(-28);
+        lastResponse = result.message;
+        addMessage('user', prompt);
+        addMessage('assistant', result.message);
+        if (applyButton) applyButton.disabled = false;
+        if (status) status.textContent = `Respuesta recibida de ${result.provider} · ${result.model}. Verifica las referencias antes de aplicar cambios.`;
+        if (instruction) instruction.value = '';
+      } catch (error) {
+        if (status) status.textContent = error instanceof Error ? error.message : 'Falló la solicitud; no se generó una respuesta alternativa.';
+      } finally {
+        if (sendButton) sendButton.disabled = false;
+      }
+    });
+
+    applyButton?.addEventListener('click', () => {
+      if (!editor || !lastResponse) return;
+      editor.value = lastResponse;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      if (status) status.textContent = 'Respuesta aplicada al borrador. Revísala antes de guardar o publicar.';
+    });
+  </script>
+</Base>

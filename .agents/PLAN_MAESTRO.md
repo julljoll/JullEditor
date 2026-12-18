@@ -178,7 +178,7 @@ El frontend opera bajo los estándares oficiales del **U.S. Web Design System (U
 | **Fase 0** | Higiene y Desacoplamiento | Completada | Monorepo limpio, ramas unificadas en `main`, .gitignore robusto. |
 | **Fase 1** | Backend 100% Python | Completada | Toda la lógica de negocio migrada a FastAPI/Python puro. |
 | **Fase 2** | Corpus y RAG Legal Venezuela | Completada | 96 fuentes en `Informacion_docling_rag/` indexadas en ChromaDB + BM25. |
-| **Fase 3** | Pipeline Agéntico de Redacción | Completada | Inferencia streaming con IBM Granite 3.3, contexto cerrado anti-alucinación. |
+| **Fase 3** | Pipeline Agéntico de Redacción | Completada | Inferencia streaming con IBM Granite 3.3 y contexto cerrado con directrices de fidelidad a las fuentes. |
 | **Fase 4** | Compilador Editorial Astro | Completada | `AstroEditorialCompiler` determinista con 3 columnas, dropcaps, quotes y FAQ USWDS. |
 | **Fase 5** | Frontend Astro & Studio | Completada | Interfaz completa con Studio editor, inventario, vista previa y tokens USWDS. |
 | **Fase 6** | Extractor URL & Persistencia Dual | Completada | Scraping de blogs externos (`/api/scrape`) y guardado dual .md/.html en `Articulos Generados/`. |

@@ -481,7 +481,7 @@ def prompt_editorial_config(parsed_doc: dict[str, Any], is_tsj: bool) -> dict[st
     print()
     print("⚙️ PASO 6/6: PARÁMETROS TÉCNICOS DE INFERENCIA (Ajustes Avanzados de index.html)")
     print("-----------------------------------------------------------------------------------")
-    print("  * Temperatura: 0.0 (Cero Alucinación / Rigor Factual TSJ) [*]")
+    print("  * Temperatura: 0.0 (ajuste conservador; no garantiza exactitud factual) [*]")
     print(f"  * Modelo:      {DEFAULT_MODEL} (granite3.3:8b Recomendado 16GB) [*]")
     print("  * Extensión:   1000 palabras (Pilar SEO 2026 · Recomendado) [*]")
     print("-----------------------------------------------------------------------------------")
@@ -493,7 +493,7 @@ def prompt_editorial_config(parsed_doc: dict[str, Any], is_tsj: bool) -> dict[st
     selected_custom_instructions = ""
 
     if adv in ("s", "si", "y", "yes"):
-        # Slider tempSlider: min 0.05, max 1.0, step 0.05 (default web 0.2; CLI mantiene 0.0 anti-alucinación)
+        # Slider tempSlider: min 0.05, max 1.0, step 0.05 (default web 0.2; CLI mantiene el ajuste conservador 0.0)
         temp_input = input("Temperatura [0.0 - 1.0] (Enter para 0.0): ").strip()
         try:
             if temp_input:

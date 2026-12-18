@@ -1,6 +1,6 @@
 """
 Agente Investigador (Etapa 2 del Pipeline Agéntico de JullEditor v4.0).
-Consulta el RAG Vectorial e Híbrido local para armar un Dossier Fáctico sin alucinaciones.
+Consulta el RAG Vectorial e Híbrido local para armar un dossier fáctico trazable a la evidencia disponible.
 """
 
 from __future__ import annotations

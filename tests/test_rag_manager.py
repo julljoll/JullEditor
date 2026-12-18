@@ -22,11 +22,11 @@ def test_load_legal_corpus():
     assert any("Constitucional" in a for a in areas)
     assert any("Ciberseguridad" in a for a in areas)
 
-def test_retrieve_legal_context_zero_hallucination():
+def test_retrieve_legal_context_includes_legal_review_note():
     context = retrieve_legal_context("acceso indebido a servidores y datos personales", theme="cybersecurity")
     assert "CORPUS JURÍDICO VENEZOLANO" in context
     assert "Ley Especial contra los Delitos Informáticos" in context
-    assert "ADVERTENCIA ESTRICTA CONTRA ALUCINACIÓN" in context
+    assert "NOTA DE REVISIÓN JURÍDICA Y ALCANCE DEL CORPUS" in context
     assert "NO EXISTE una 'Ley Orgánica de Protección de Datos Personales'" in context
 
 def test_save_and_list_rag_source():
@@ -109,4 +109,26 @@ La cadena de custodia es **esencial** para la admisibilidad judicial.
         os.remove(md_path)
     if os.path.exists(html_path):
         os.remove(html_path)
+
+
+def test_save_final_article_preserves_editorial_legal_text(monkeypatch, tmp_path):
+    import backend.rag_manager as rag_manager
+
+    monkeypatch.setattr(rag_manager, "ARTICLES_GENERATED_DIR", str(tmp_path))
+    monkeypatch.setattr(rag_manager, "RAG_INPUTS_DIR", str(tmp_path / "inputs"))
+    monkeypatch.setattr(rag_manager, "RAG_ARTICLES_DIR", str(tmp_path))
+    monkeypatch.setattr(rag_manager, "LEGACY_ARTICLES_DIR", str(tmp_path / "articulos"))
+    monkeypatch.setattr(rag_manager, "ASTRO_READY_DIR", str(tmp_path / "astro_ready"))
+    original = (
+        "# Revisión jurídica\n\n"
+        "El borrador menciona la Ley Orgánica de Protección de Datos Personales; "
+        "esta redacción debe permanecer intacta para que la revise la persona autora."
+    )
+
+    result = save_final_article("Revisión jurídica", original, {"theme": "legal_tech"})
+
+    assert result["status"] == "success"
+    saved = open(result["absolute_path"], encoding="utf-8").read()
+    assert original in saved
+    assert "tutela de datos personales en Venezuela" not in saved
 

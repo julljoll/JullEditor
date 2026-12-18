@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import StudioInventory from './StudioInventory.astro';
+import MarkdownWorkspace from './MarkdownWorkspace.astro';
 import UswdsIcon from './UswdsIcon.astro';
 ---
 <Base
@@ -16,8 +17,8 @@ import UswdsIcon from './UswdsIcon.astro';
     </div>
     <h1>Generador de artículos para Astro</h1>
     <p class="hero-lead">
-      Redacta artículos desde notas o pega el enlace de otro blog para extraerlo, mejorarlo y regenerarlo en formato <code>.md</code> para
-      <code>frontend/src/content/blog/</code>. Ejecución 100% local y offline con IA en tu equipo.
+      Redacta artículos desde notas, documentos fuente o enlaces. IBM Granite procesa las opciones
+      editoriales localmente; revisa el borrador Markdown y su vista visual antes de guardar o publicar.
     </p>
   </section>
 
@@ -77,28 +78,61 @@ import UswdsIcon from './UswdsIcon.astro';
           <div class="form-group">
             <label class="form-label" for="article-category">Categoría</label>
             <select id="article-category" class="form-select" name="theme">
-              <option>Investigación</option>
-              <option>Análisis jurídico</option>
-              <option>Doctrina</option>
-              <option>Guía técnica</option>
-              <option>Ciberseguridad</option>
-              <option>LegalTech</option>
+              <option value="">Cargando opciones editoriales…</option>
             </select>
           </div>
           <div class="form-group">
             <label class="form-label" for="article-tone">Tono</label>
             <select id="article-tone" class="form-select" name="tone">
-              <option>Claro y didáctico</option>
-              <option>Académico</option>
-              <option>Doctrinal</option>
-              <option>Técnico</option>
+              <option value="">Cargando opciones editoriales…</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="article-editorial-mode">Estilo editorial</label>
+            <select id="article-editorial-mode" class="form-select" name="editorial_mode" disabled>
+              <option value="">Cargando…</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="article-jurisdiction">Jurisdicción</label>
+            <select id="article-jurisdiction" class="form-select" name="jurisdiction" disabled>
+              <option value="">Cargando…</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="article-model">Modelo IBM Granite</label>
+            <select id="article-model" class="form-select" name="model" disabled>
+              <option value="">Cargando…</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="article-target-words">Extensión orientativa</label>
+            <select id="article-target-words" class="form-select" name="target_words" disabled>
+              <option value="">Cargando…</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
+          <label class="form-label" for="article-temperature">Temperatura: <output id="temperature-value">0.0</output></label>
+          <input id="article-temperature" class="form-input" name="temperature" type="range" min="0" max="1" step="0.1" value="0" />
+        </div>
+
+        <div class="form-group">
           <label class="form-label" for="article-keyword">Tema o concepto principal (opcional)</label>
           <input id="article-keyword" class="form-input" name="seo_keyword" maxlength="120" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="source-file-input">Documento fuente local (.md, .txt o .json)</label>
+          <input id="source-file-input" class="form-input" type="file" accept=".md,.txt,.json,text/markdown,text/plain,application/json" />
+          <p class="form-hint">El contenido se procesa en el navegador y se conserva en el backend al guardar el borrador.</p>
         </div>
 
         <div class="form-group">
@@ -127,9 +161,9 @@ import UswdsIcon from './UswdsIcon.astro';
           <div class="local-engine-header">
             <div class="local-engine-title-wrap">
               <UswdsIcon name="memory" />
-              <span class="local-engine-title">Motor de IA Local (100% Offline)</span>
+              <span class="local-engine-title">Motor local IBM Granite</span>
             </div>
-            <span class="local-engine-badge">SOLO LOCAL · PRIVADO</span>
+            <span class="local-engine-badge">OLLAMA · LOCAL</span>
           </div>
           <div class="local-engine-model">IBM Granite 3.3 & Ollama</div>
           <p class="local-engine-desc">
@@ -146,34 +180,43 @@ import UswdsIcon from './UswdsIcon.astro';
             <span id="ollama-status-text">Verificando conexión con Ollama local…</span>
           </div>
 
-          <input type="hidden" id="article-provider" name="provider" value="local" />
+          <input type="hidden" name="source_title" />
+          <input type="hidden" name="source_lang" />
+          <input type="hidden" name="source_author" />
+          <input type="hidden" name="source_date" />
+          <input type="hidden" name="source_section" />
         </div>
 
-        <button id="generate-article" class="btn-primary" type="submit">
+        <button id="generate-article" class="btn-primary" type="submit" disabled>
           <UswdsIcon name="edit" />
           <span>Generar artículo Markdown</span>
         </button>
       </form>
     </section>
 
-    <section class="studio-panel" aria-labelledby="output-heading">
+    <section class="studio-panel studio-output-panel" aria-labelledby="output-heading">
       <div class="panel-header">
-        <h2 class="panel-title" id="output-heading">Archivo Markdown para Astro</h2>
+        <h2 class="panel-title" id="output-heading">Borrador y vista previa</h2>
         <span id="output-word-count" class="output-meta">Aún no generado</span>
       </div>
       <p class="studio-note">
-        La salida contiene frontmatter y cuerpo Markdown, sin HTML, bloques de código envolventes
-        ni pasos de publicación. Revísala y cópiala manualmente al directorio indicado.
+        Puedes editar el Markdown directamente. La vista visual se sanitiza antes de mostrarse; revisa
+        el contenido y el resultado del control de calidad antes de publicar.
       </p>
-      <label class="form-label article-output-label" for="article-output">Contenido Markdown generado</label>
-      <textarea
-        id="article-output"
-        class="form-textarea article-output"
-        spellcheck="false"
-        readonly
-        placeholder="El archivo .md generado aparecerá aquí."
-      ></textarea>
+      <MarkdownWorkspace editorId="article-output" heading="Archivo Markdown para Astro" />
       <div class="output-actions">
+        <button id="save-article" class="btn-primary" type="button" disabled>
+          <UswdsIcon name="download" />
+          <span>Guardar borrador</span>
+        </button>
+        <button id="publish-article" class="btn-secondary" type="button" disabled>
+          <UswdsIcon name="check_circle" />
+          <span>Publicar en el blog</span>
+        </button>
+        <button id="audit-article" class="btn-secondary" type="button" disabled>
+          <UswdsIcon name="shield" />
+          <span>Auditar SEO y marco legal</span>
+        </button>
         <button id="copy-markdown" class="btn-secondary" type="button" disabled>
           <UswdsIcon name="copy" />
           <span>Copiar archivo Markdown</span>
@@ -184,6 +227,7 @@ import UswdsIcon from './UswdsIcon.astro';
         </button>
       </div>
       <p id="generation-status" class="studio-status" role="status" aria-live="polite"></p>
+      <div id="audit-results" class="audit-results" role="status" aria-live="polite"></div>
     </section>
   </div>
 
@@ -219,24 +263,6 @@ import UswdsIcon from './UswdsIcon.astro';
 
     .studio-note {
       margin: 0 0 1rem;
-    }
-
-    .article-output-label {
-      margin-top: 1rem;
-      margin-bottom: 0.35rem;
-      display: block;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--fg-secondary);
-    }
-
-    .article-output {
-      min-height: 34rem;
-      font-family: var(--font-mono);
-      font-size: 0.875rem;
-      line-height: 1.55;
-      resize: vertical;
-      background: #f0f0f0;
     }
 
     .output-actions {
@@ -383,9 +409,6 @@ import UswdsIcon from './UswdsIcon.astro';
         grid-template-columns: minmax(0, 1fr);
       }
 
-      .article-output {
-        min-height: 26rem;
-      }
     }
 
     @media (max-width: 520px) {
@@ -397,7 +420,6 @@ import UswdsIcon from './UswdsIcon.astro';
   </style>
 
   <script>
-    // Limpieza de credenciales guardadas por versiones anteriores en el navegador
     try {
       localStorage.removeItem('julleditor_gemini_api_key');
       localStorage.removeItem('julleditor_phi_endpoint');
@@ -409,149 +431,175 @@ import UswdsIcon from './UswdsIcon.astro';
     const status = document.querySelector<HTMLElement>('#generation-status');
     const wordCount = document.querySelector<HTMLElement>('#output-word-count');
     const generateButton = document.querySelector<HTMLButtonElement>('#generate-article');
+    const saveButton = document.querySelector<HTMLButtonElement>('#save-article');
+    const publishButton = document.querySelector<HTMLButtonElement>('#publish-article');
+    const auditButton = document.querySelector<HTMLButtonElement>('#audit-article');
     const copyButton = document.querySelector<HTMLButtonElement>('#copy-markdown');
     const downloadButton = document.querySelector<HTMLButtonElement>('#download-markdown');
-
+    const auditResults = document.querySelector<HTMLElement>('#audit-results');
+    const temperature = document.querySelector<HTMLInputElement>('#article-temperature');
+    const temperatureValue = document.querySelector<HTMLOutputElement>('#temperature-value');
     const scrapeUrlInput = document.querySelector<HTMLInputElement>('#source-url-input');
     const scrapeButton = document.querySelector<HTMLButtonElement>('#btn-scrape-url');
     const scrapeStatus = document.querySelector<HTMLElement>('#scrape-status');
-    const titleInput = document.querySelector<HTMLInputElement>('#article-title');
-    const authorInput = document.querySelector<HTMLInputElement>('#article-author');
-    const keywordInput = document.querySelector<HTMLInputElement>('#article-keyword');
+    const sourceFileInput = document.querySelector<HTMLInputElement>('#source-file-input');
     const sourceNotes = document.querySelector<HTMLTextAreaElement>('#source-notes');
-    const customInstructions = document.querySelector<HTMLTextAreaElement>('#article-instructions');
+    let savedSlug: string | null = null;
 
-    // Comprobación en vivo del estado de Ollama local
-    const dot = document.querySelector<HTMLElement>('.status-indicator-dot');
-    const statusText = document.querySelector<HTMLElement>('#ollama-status-text');
+    async function requestJson(path: string, init?: RequestInit) {
+      const response = await fetch(path, init);
+      const data = await response.json();
+      if (!response.ok) {
+        const detail = data.detail || data.error || data.message;
+        throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail || `HTTP ${response.status}`));
+      }
+      return data;
+    }
 
-    async function checkOllamaLocalStatus() {
+    function populateSelect(
+      id: string,
+      options: Array<{ code?: string; words?: number; label: string }>,
+      selected?: string | number,
+    ) {
+      const select = document.querySelector<HTMLSelectElement>(`#${id}`);
+      if (!select) return;
+      select.replaceChildren(...options.map((option) => {
+        const value = option.code ?? option.words;
+        const label = option.label.replace(/^[^A-Za-z0-9À-ÿ]+/, '').trim();
+        return new Option(label, String(value), false, String(value) === String(selected));
+      }));
+      select.disabled = false;
+    }
+
+    async function loadEditorialOptions() {
+      const options = await requestJson('/backend-api/api/editorial-options');
+      populateSelect('article-category', options.themes, 'cybersecurity');
+      populateSelect('article-tone', options.tones, options.defaults.tone);
+      populateSelect('article-editorial-mode', options.editorial_modes, 'magazine');
+      populateSelect('article-jurisdiction', options.jurisdictions, options.defaults.jurisdiction);
+      populateSelect('article-model', options.models, options.defaults.model);
+      populateSelect('article-target-words', options.word_count_targets, options.defaults.target_words);
+      if (temperature) temperature.value = String(options.defaults.temperature);
+      if (temperatureValue && temperature) temperatureValue.value = temperature.value;
+      if (generateButton) generateButton.disabled = false;
+    }
+
+    async function checkLocalStatus() {
+      const dot = document.querySelector<HTMLElement>('.status-indicator-dot');
+      const statusText = document.querySelector<HTMLElement>('#ollama-status-text');
+      if (!dot || !statusText) return;
       try {
-        const res = await fetch('/backend-api/api/ai-status');
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (data.connected) {
-          if (dot) dot.className = 'status-indicator-dot online';
-          if (statusText) {
-            const modelsStr = Array.isArray(data.models) && data.models.length > 0
-              ? ` · Modelos: ${data.models.join(', ')}`
-              : ' · Listo para inferencia';
-            statusText.textContent = `Ollama activo localmente en puerto 11434${modelsStr}`;
-          }
-        } else {
-          if (dot) dot.className = 'status-indicator-dot offline';
-          if (statusText) {
-            statusText.textContent = 'Ollama no detectado. Haz doble clic en "ejecutar_local.bat" para iniciar todo.';
-          }
+        const data = await requestJson('/backend-api/api/ai-status');
+        dot.className = `status-indicator-dot ${data.connected ? 'online' : 'offline'}`;
+        statusText.textContent = data.message;
+        if (data.connected && Array.isArray(data.models) && data.models.length) {
+          statusText.textContent += ` · Modelos: ${data.models.join(', ')}`;
         }
-      } catch {
-        if (dot) dot.className = 'status-indicator-dot offline';
-        if (statusText) {
-          statusText.textContent = 'Servidor local desconectado. Haz doble clic en "ejecutar_local.bat" para arrancarlo.';
-        }
+      } catch (error) {
+        dot.className = 'status-indicator-dot offline';
+        statusText.textContent = error instanceof Error ? error.message : 'No se pudo consultar el estado del modelo.';
       }
     }
-    checkOllamaLocalStatus();
 
-    // Extracción y parseo de artículos desde URL externa
-    async function handleScrapeArticle() {
+    void loadEditorialOptions().catch((error) => {
+      if (status) status.textContent = `No se pudieron cargar las opciones de FastAPI: ${error.message}`;
+    });
+    void checkLocalStatus();
+
+    function markDraftDirty() {
+      savedSlug = null;
+      if (publishButton) publishButton.disabled = true;
+      const hasDraft = Boolean(output?.value.trim());
+      if (saveButton) saveButton.disabled = !hasDraft;
+      if (auditButton) auditButton.disabled = !hasDraft;
+      if (copyButton) copyButton.disabled = !hasDraft;
+      if (downloadButton) downloadButton.disabled = !hasDraft;
+    }
+
+    function setSourceMetadata(values: Record<string, string>) {
+      for (const [name, value] of Object.entries(values)) {
+        const input = form?.querySelector<HTMLInputElement>(`[name="${name}"]`);
+        if (input) input.value = value;
+      }
+    }
+
+    async function importUrl() {
       const url = scrapeUrlInput?.value.trim();
       if (!url) {
-        if (scrapeStatus) {
-          scrapeStatus.innerHTML = '<span class="status-warning">Por favor ingresa la URL de un artículo (ejemplo: https://sitio.com/articulo).</span>';
-        }
+        if (scrapeStatus) scrapeStatus.textContent = 'Introduce una URL válida para extraer la fuente.';
         scrapeUrlInput?.focus();
         return;
       }
-
       if (scrapeButton) scrapeButton.disabled = true;
-      if (scrapeStatus) {
-        scrapeStatus.innerHTML = '<span class="status-loading">Conectando y extrayendo contenido del artículo mediante el scraper local…</span>';
-      }
-
+      if (scrapeStatus) scrapeStatus.textContent = 'Extrayendo el contenido desde FastAPI…';
       try {
-        const response = await fetch('/backend-api/api/scrape', {
+        const data = await requestJson('/backend-api/api/scrape', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url }),
         });
-        const data = await response.json();
-        if (!response.ok || data.status === 'error') {
-          throw new Error(data.detail || data.error || 'No fue posible extraer el contenido de la URL.');
-        }
-
-        // Poblar campos del formulario automáticamente
-        if (titleInput && data.title) {
-          titleInput.value = data.title;
-        }
-        if (authorInput) {
-          authorInput.value = data.source_author || authorInput.value || 'Redacción JullEditor';
-        }
-        if (keywordInput && !keywordInput.value.trim() && data.title) {
-          const words = data.title.split(/\s+/).filter((w: string) => w.length > 4);
-          if (words.length > 0) keywordInput.value = words.slice(0, 2).join(' ').toLowerCase();
-        }
-        if (sourceNotes && data.text) {
-          sourceNotes.value = `--- FUENTE ORIGINAL EXTRAÍDA PARA REVERSIÓN Y MEJORA ---
-Fuente Original: ${data.url || url}
-Título Original: ${data.title || 'Sin título'}
-Palabras extraídas: ${data.word_count || 0}
-Fecha de la fuente: ${data.source_date || 'No especificada'}
-
-TEXTO COMPLETO EXTRAÍDO:
-${data.text}`;
-        }
-        if (customInstructions && !customInstructions.value.trim()) {
-          customInstructions.value = 'Reescribir y mejorar integralmente el artículo extraído: elevar el rigor técnico-jurídico, eliminar sesgos y publicidad, estructurar con claridad doctrinal y regenerar el documento en formato canónico para Astro.';
-        }
-
-        const checkIconSvg = '<svg class="usa-icon text-success" aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
-        const errorIconSvg = '<svg class="usa-icon text-error" aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>';
-
-        if (scrapeStatus) {
-          scrapeStatus.innerHTML = `<span class="status-success">${checkIconSvg} Contenido extraído con éxito (${data.word_count || 0} palabras). Se completaron los datos del formulario. Revisa los campos y haz clic en "Generar artículo Markdown" abajo para regenerarlo y mejorarlo.</span>`;
-        }
-      } catch (err: any) {
-        const errorIconSvg = '<svg class="usa-icon text-error" aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>';
-        if (scrapeStatus) {
-          scrapeStatus.innerHTML = `<span class="status-error">${errorIconSvg} ${err.message || 'Error al conectar con la URL.'} Si el sitio bloquea el acceso automático, puedes copiar y pegar el texto en "Pregunta, fuentes y apuntes".</span>`;
-        }
+        if (sourceNotes) sourceNotes.value = data.text || '';
+        const title = document.querySelector<HTMLInputElement>('#article-title');
+        const author = document.querySelector<HTMLInputElement>('#article-author');
+        const keyword = document.querySelector<HTMLInputElement>('#article-keyword');
+        if (title && data.title) title.value = data.title;
+        if (author && data.source_author) author.value = data.source_author;
+        if (keyword && !keyword.value && data.title) keyword.value = data.title.split(/\s+/).slice(0, 2).join(' ');
+        setSourceMetadata({
+          source_title: data.title || '',
+          source_lang: data.source_lang || '',
+          source_author: data.source_author || '',
+          source_date: data.source_date || '',
+          source_section: data.source_section || '',
+        });
+        markDraftDirty();
+        if (scrapeStatus) scrapeStatus.textContent = `Fuente extraída (${data.word_count || 0} palabras). Se conservará con el borrador cuando lo guardes.`;
+      } catch (error) {
+        if (scrapeStatus) scrapeStatus.textContent = error instanceof Error ? error.message : 'No se pudo extraer la fuente.';
       } finally {
         if (scrapeButton) scrapeButton.disabled = false;
       }
     }
 
-    scrapeButton?.addEventListener('click', handleScrapeArticle);
-    scrapeUrlInput?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        handleScrapeArticle();
+    scrapeButton?.addEventListener('click', () => void importUrl());
+    scrapeUrlInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        void importUrl();
       }
     });
 
-    function clearOutput(e?: Event) {
-      // No limpiar si el usuario solo está interactuando con el campo de scraping
-      if (e && (e.target === scrapeUrlInput || (e.target as HTMLElement)?.closest('#url-scraper-section'))) {
-        return;
+    sourceFileInput?.addEventListener('change', async () => {
+      const file = sourceFileInput.files?.[0];
+      if (!file || !sourceNotes) return;
+      try {
+        sourceNotes.value = await file.text();
+        setSourceMetadata({ source_title: file.name });
+        markDraftDirty();
+        if (scrapeStatus) scrapeStatus.textContent = `Fuente local cargada: ${file.name}. Se conservará con el borrador cuando lo guardes.`;
+      } catch (error) {
+        if (scrapeStatus) scrapeStatus.textContent = error instanceof Error ? error.message : 'No se pudo leer el archivo local.';
       }
-      if (output) output.value = '';
-      if (wordCount) wordCount.textContent = 'Aún no generado';
-      if (copyButton) copyButton.disabled = true;
-      if (downloadButton) downloadButton.disabled = true;
-    }
+    });
 
-    form?.addEventListener('input', clearOutput);
+    temperature?.addEventListener('input', () => {
+      if (temperatureValue && temperature) temperatureValue.value = temperature.value;
+    });
+
+    output?.addEventListener('input', markDraftDirty);
+    form?.addEventListener('input', (event) => {
+      if (event.target !== scrapeUrlInput && event.target !== sourceFileInput) markDraftDirty();
+    });
 
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!form.reportValidity() || !output || !status || !generateButton) return;
-
       const values = new FormData(form);
       generateButton.disabled = true;
-      status.textContent = 'Generando y validando el archivo para Astro…';
-
+      status.textContent = 'Generando y validando el borrador con FastAPI, IBM Granite y el corpus local cuando corresponda…';
+      if (auditResults) auditResults.textContent = '';
       try {
-        const response = await fetch('/backend-api/api/ai-action', {
+        const result = await requestJson('/backend-api/api/ai-action', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -559,44 +607,122 @@ ${data.text}`;
             author: values.get('author'),
             theme: values.get('theme'),
             tone: values.get('tone'),
-            seo_keyword: values.get('seo_keyword') || undefined,
-            source_text: values.get('source_text') || undefined,
-            source_url: values.get('source_url') || undefined,
-            custom_instructions: values.get('custom_instructions') || undefined,
-            provider: values.get('provider') || 'local',
+            editorial_mode: values.get('editorial_mode'),
+            jurisdiction: values.get('jurisdiction'),
+            model: values.get('model'),
+            target_words: Number(values.get('target_words')),
+            temperature: Number(values.get('temperature')),
+            seo_keyword: values.get('seo_keyword') || null,
+            source_text: values.get('source_text') || null,
+            source_url: values.get('source_url') || null,
+            custom_instructions: values.get('custom_instructions') || '',
+            source_title: values.get('source_title') || null,
+            source_lang: values.get('source_lang') || null,
+            source_author: values.get('source_author') || null,
+            source_date: values.get('source_date') || null,
+            source_section: values.get('source_section') || null,
+            provider: 'local',
           }),
         });
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || result.detail || 'No se pudo generar el artículo.');
-        }
-
         output.value = result.content;
+        output.dispatchEvent(new Event('input', { bubbles: true }));
         if (wordCount) wordCount.textContent = `${result.words} palabras · lectura ~${result.readingTime} min`;
-        if (copyButton) copyButton.disabled = false;
-        if (downloadButton) downloadButton.disabled = false;
-        status.textContent = `Archivo generado para Astro (${result.provider} / ${result.model}).`;
+        markDraftDirty();
+        if (status) status.textContent = `Borrador generado con ${result.provider} · ${result.model}. Revisa la vista previa y ejecuta la auditoría antes de publicar.`;
       } catch (error) {
-        status.textContent = error instanceof Error ? error.message : 'Error generando el artículo.';
+        if (status) status.textContent = error instanceof Error ? error.message : 'Falló la generación; no se creó contenido alternativo.';
       } finally {
         generateButton.disabled = false;
       }
     });
 
+    saveButton?.addEventListener('click', async () => {
+      if (!form || !output || !status) return;
+      const values = new FormData(form);
+      saveButton.disabled = true;
+      status.textContent = 'Guardando Markdown, fuente y versión HTML…';
+      try {
+        const result = await requestJson('/backend-api/api/save-generated-article', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: values.get('title'),
+            markdown_content: output.value,
+            source_text: values.get('source_text') || null,
+            source_title: values.get('source_title') || null,
+            theme: values.get('theme'),
+            model: values.get('model'),
+            tone: values.get('tone'),
+            source_url: values.get('source_url') || '',
+            jurisdiction: values.get('jurisdiction'),
+            editorial_mode: values.get('editorial_mode'),
+          }),
+        });
+        if (result.status !== 'success') throw new Error(result.message || 'FastAPI no confirmó el guardado.');
+        savedSlug = String(result.astro_filename || '').replace(/\.md$/i, '');
+        if (publishButton) publishButton.disabled = !savedSlug;
+        status.textContent = `Guardado: ${result.path}${result.source ? ` · Fuente: ${result.source.path}` : ''}${result.astro_path ? ` · Astro: ${result.astro_path}` : ''}`;
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'No se pudo guardar el borrador.';
+      } finally {
+        if (saveButton) saveButton.disabled = !output.value.trim();
+      }
+    });
+
+    publishButton?.addEventListener('click', async () => {
+      if (!savedSlug || !status) return;
+      publishButton.disabled = true;
+      status.textContent = 'Publicando el borrador guardado en la colección Astro…';
+      try {
+        const result = await requestJson('/backend-api/api/export/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug: savedSlug }),
+        });
+        if (result.status !== 'success') throw new Error(result.message || 'FastAPI no confirmó la publicación.');
+        status.textContent = result.message || `Publicado: ${result.published_path || savedSlug}`;
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'No se pudo publicar el borrador.';
+        publishButton.disabled = false;
+      }
+    });
+
+    auditButton?.addEventListener('click', async () => {
+      if (!output || !auditResults || !form) return;
+      const jurisdiction = new FormData(form).get('jurisdiction');
+      auditButton.disabled = true;
+      auditResults.textContent = 'Ejecutando controles SEO y jurídicos…';
+      try {
+        const result = await requestJson('/backend-api/api/seo-audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ markdown: output.value, jurisdiction }),
+        });
+        auditResults.textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        auditResults.textContent = error instanceof Error ? error.message : 'Falló la auditoría; revisa el estado del backend.';
+      } finally {
+        auditButton.disabled = false;
+      }
+    });
+
     copyButton?.addEventListener('click', async () => {
-      if (!output || !output.value) return;
-      await navigator.clipboard.writeText(output.value);
-      if (status) status.textContent = 'Markdown copiado al portapapeles.';
+      if (!output?.value) return;
+      try {
+        await navigator.clipboard.writeText(output.value);
+        if (status) status.textContent = 'Markdown copiado al portapapeles.';
+      } catch (error) {
+        if (status) status.textContent = error instanceof Error ? error.message : 'El navegador no permitió copiar el Markdown.';
+      }
     });
 
     downloadButton?.addEventListener('click', () => {
-      if (!output || !output.value) return;
-      const match = output.value.match(/^slug:\s*["']?([a-z0-9]+(?:-[a-z0-9]+)*)["']?\s*$/m);
-      const filename = `${match?.[1] || 'articulo'}.md`;
+      if (!output?.value) return;
+      const slug = output.value.match(/^slug:\s*["']?([a-z0-9]+(?:-[a-z0-9]+)*)["']?\s*$/m)?.[1];
       const url = URL.createObjectURL(new Blob([output.value], { type: 'text/markdown;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = filename;
+      link.download = `${slug || 'articulo'}.md`;
       link.click();
       URL.revokeObjectURL(url);
     });

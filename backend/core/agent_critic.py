@@ -1,6 +1,6 @@
 """
 Agente Crítico (Etapa 4 del Pipeline Agéntico de JullEditor v4.0).
-Auditoría adversarial de 10 puntos: anti-alucinaciones, SEO 2026, Schema y deontología.
+Auditoría adversarial de 10 puntos: afirmaciones no respaldadas, SEO 2026, Schema y deontología.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ class CriticAgent:
         ]
         cliches_found = [p for p in cliche_patterns if re.search(p, draft, re.I)]
 
-        # 4. Verificación de alucinaciones contra el dossier
+        # 4. Detección de afirmaciones posiblemente no respaldadas por el dossier
         hallucinations: list[str] = []
         for prohibited in dossier.get("prohibited_hallucinations", []):
             if "Ley Orgánica de Protección de Datos Personales" in prohibited and re.search(r"ley org[aá]nica de protecci[oó]n de datos", draft, re.I):

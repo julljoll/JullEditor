@@ -337,7 +337,7 @@ def save_final_article(title: str, markdown_content: str, metadata: dict[str, An
     """
     Guarda automáticamente el artículo generado en 'Articulos Generados/' en formato .md y .html
     titulados directamente con el nombre del artículo.
-    Aplica el scrubber anti-alucinaciones legales y añade Frontmatter YAML para auditoría y publicación.
+    Conserva el Markdown editado por la persona autora y añade Frontmatter YAML si hace falta.
     """
     ensure_rag_directories()
     
@@ -345,7 +345,7 @@ def save_final_article(title: str, markdown_content: str, metadata: dict[str, An
         logger.warning("Intento de guardar artículo final vacío.")
         return {"status": "error", "message": "El artículo generado está vacío."}
     
-    cleaned_content = clean_legal_hallucinations(markdown_content)
+    cleaned_content = markdown_content
     meta = metadata or {}
     now = datetime.now()
     
@@ -410,23 +410,20 @@ def save_final_article(title: str, markdown_content: str, metadata: dict[str, An
         astro_filename = None
         relative_path_astro = None
         target_path_astro = None
-        try:
-            from backend.exporters.astro_exporter import export_as_astro_md, slugify_astro
-            astro_slug = slugify_astro(article_title)
-            astro_filename = f"{astro_slug}.md"
-            target_path_astro = os.path.join(ASTRO_READY_DIR, astro_filename)
-            astro_content = export_as_astro_md(
-                title=article_title,
-                markdown_content=cleaned_content,
-                metadata=meta,
-                author=meta.get("author", "Jull Editor"),
-            )
-            with open(target_path_astro, "w", encoding="utf-8") as f:
-                f.write(astro_content)
-            relative_path_astro = os.path.relpath(target_path_astro, WORKSPACE_ROOT)
-            logger.info(f"Artículo Astro-ready exportado: {relative_path_astro}")
-        except Exception as e_astro:
-            logger.warning(f"Exportación opcional a formato Astro omitida por error: {e_astro}")
+        from backend.exporters.astro_exporter import export_as_astro_md, slugify_astro
+        astro_slug = slugify_astro(article_title)
+        astro_filename = f"{astro_slug}.md"
+        target_path_astro = os.path.join(ASTRO_READY_DIR, astro_filename)
+        astro_content = export_as_astro_md(
+            title=article_title,
+            markdown_content=cleaned_content,
+            metadata=meta,
+            author=meta.get("author", "Jull Editor"),
+        )
+        with open(target_path_astro, "w", encoding="utf-8") as f:
+            f.write(astro_content)
+        relative_path_astro = os.path.relpath(target_path_astro, WORKSPACE_ROOT)
+        logger.info(f"Artículo Astro-ready exportado: {relative_path_astro}")
 
         relative_path_md = os.path.relpath(target_path_md, WORKSPACE_ROOT)
         relative_path_html = os.path.relpath(target_path_html, WORKSPACE_ROOT)
@@ -666,26 +663,11 @@ def search_docling_rag_files(query_text: str, top_k: int = 2) -> list[dict[str, 
     results.sort(key=lambda x: x["score"], reverse=True)
     return results[:top_k]
 
-def clean_legal_hallucinations(markdown: str) -> str:
-    """
-    Scrubber determinista que previene la mención errónea de leyes inexistentes
-    en Venezuela, sustituyéndolas por el marco constitucional y legal verificado.
-    """
-    if not markdown:
-        return ""
-    
-    pattern = re.compile(
-        r'(?:la\s+)?Ley\s+Org[aá]nica\s+de\s+Protecci[oó]n\s+de\s+Datos\s+Personales(?:\s+de\s+Venezuela)?',
-        re.IGNORECASE
-    )
-    replacement = "la tutela de datos personales en Venezuela (fundamentada en los Arts. 28 y 60 de la CRBV y la Ley Especial contra los Delitos Informáticos)"
-    return pattern.sub(replacement, markdown)
-
 def retrieve_legal_context(query_text: str, theme: str = "cybersecurity", top_k: int = 3, jurisdiction: str = "ve") -> str:
     """
-    Motor RAG Local que recupera los artículos y normativas exactas desde
-    la base de conocimiento JSON e Informacion_docling_rag/ según temática, palabras clave y jurisdicción (ve | co).
-    Garantiza CERO ALUCINACIÓN de leyes inexistentes.
+    Motor RAG local que busca fuentes jurídicas en la base JSON e
+    Informacion_docling_rag/ según temática, palabras clave y jurisdicción (ve | co).
+    La recuperación aporta referencias para revisión; no garantiza por sí sola su exactitud o exhaustividad.
     """
     if not query_text:
         query_text = ""
@@ -709,7 +691,7 @@ def retrieve_legal_context(query_text: str, theme: str = "cybersecurity", top_k:
             rag_output.append("")
 
         rag_output.append("--------------------------------------------------------------------------------")
-        rag_output.append("🛡️ REGLAS ESTRICTAS DE CERO ALUCINACIÓN (COLOMBIA):")
+        rag_output.append("🛡️ REGLAS DE USO Y VERIFICACIÓN DEL CORPUS (COLOMBIA):")
         rag_output.append("1. Las normas primarias autorizadas son la Ley 1273 de 2009 (delitos informáticos),")
         rag_output.append("   Ley 1581 de 2012 (datos personales), Ley 527 de 1999 (mensajes de datos) y C.P. de 1991 (Arts 15 y 86).")
         rag_output.append("2. Cita sentencias de la Corte Constitucional (C-, T-, SU-) ÚNICAMENTE si constan en la fuente o contexto.")
@@ -741,7 +723,7 @@ def retrieve_legal_context(query_text: str, theme: str = "cybersecurity", top_k:
                     rag_output.append("")
 
                 rag_output.append("--------------------------------------------------------------------------------")
-                rag_output.append("🛡️ ADVERTENCIA ESTRICTA CONTRA ALUCINACIÓN DE LEYES (REGLA INQUEBRANTABLE):")
+                rag_output.append("🛡️ NOTA DE REVISIÓN JURÍDICA Y ALCANCE DEL CORPUS:")
                 rag_output.append("1. EN VENEZUELA NO EXISTE una 'Ley Orgánica de Protección de Datos Personales'.")
                 rag_output.append("   La tutela de la privacidad y los datos en Venezuela se fundamenta EXCLUSIVAMENTE en:")
                 rag_output.append("   - Artículos 28 (Habeas Data) y 60 (Privacidad) de la Constitución (CRBV).")
@@ -804,7 +786,7 @@ def retrieve_legal_context(query_text: str, theme: str = "cybersecurity", top_k:
         rag_output.append("")
         
     rag_output.append("--------------------------------------------------------------------------------")
-    rag_output.append("🛡️ ADVERTENCIA ESTRICTA CONTRA ALUCINACIÓN DE LEYES (REGLA INQUEBRANTABLE):")
+    rag_output.append("🛡️ NOTA DE REVISIÓN JURÍDICA Y ALCANCE DEL CORPUS:")
     rag_output.append("1. EN VENEZUELA NO EXISTE una 'Ley Orgánica de Protección de Datos Personales'.")
     rag_output.append("   La tutela de la privacidad y los datos en Venezuela se fundamenta EXCLUSIVAMENTE en:")
     rag_output.append("   - Artículos 28 (Habeas Data) y 60 (Privacidad) de la Constitución (CRBV).")

@@ -73,9 +73,8 @@ DEFAULT_JURISDICTION = "auto"
 # PASO 6 — Parámetros técnicos de inferencia (Ajustes Avanzados)
 # ---------------------------------------------------------------------------
 MODELS: list[tuple[str, str]] = [
-    ("phi4-mini-jull", "Microsoft Phi-4-mini 3.8B Q4 (~2.5–3 GB · Por defecto)"),
-    ("granite3.3:8b", "IBM Granite 3.3 8B (Alternativa · Recomendado 16GB RAM)"),
-    ("granite3.3:2b", "IBM Granite 3.3 2B (Rápido · CPU baja RAM)"),
+    ("granite3.3:8b", "IBM Granite 3.3 8B (Modelo predeterminado)"),
+    ("granite3.3:2b", "IBM Granite 3.3 2B (Equipos con recursos limitados)"),
 ]
 
 WORD_COUNT_TARGETS: list[tuple[int, str]] = [
@@ -85,9 +84,9 @@ WORD_COUNT_TARGETS: list[tuple[int, str]] = [
     (2000, "~2000 palabras (Pilar Extenso / Revista)"),
 ]
 
-DEFAULT_TEMPERATURE = 0.0      # Cero alucinación / rigor factual TSJ
+DEFAULT_TEMPERATURE = 0.0      # Ajuste conservador; no garantiza exactitud factual
 TEMPERATURE_RANGE: tuple[float, float] = (0.0, 1.0)
-DEFAULT_MODEL = "phi4-mini-jull"
+DEFAULT_MODEL = "granite3.3:8b"
 DEFAULT_WORD_COUNT = 1000
 
 
