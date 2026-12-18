@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JullEditor v5 — Estación Jurídica, Forense y Editorial</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">⚖</span>
+      <div>
+        <h1>JullEditor <span class="ver">v5.0</span></h1>
+        <p class="subtitle">Estación Jurídica, Pericial Forense y Editorial · Jurisdicción Venezuela</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <button id="global-semaphore" class="semaphore-pill status-loading" type="button" title="Ir al diagnóstico del entorno">
+        <span class="dot"></span>
+        <span id="global-semaphore-text">Verificando entorno…</span>
+      </button>
+      <span id="badge-model" class="meta-badge">Modelo: —</span>
+      <span id="badge-corpus" class="meta-badge">Corpus: —</span>
+    </div>
+  </header>
+
+  <nav class="main-nav" aria-label="Modos de trabajo">
+    <button class="nav-tab active" data-tab="doctor" type="button">1. Diagnóstico (Doctor)</button>
+    <button class="nav-tab" data-tab="civil" type="button">2. Civil Venezuela (Art. 340 CPC)</button>
+    <button class="nav-tab" data-tab="forense" type="button">3. Peritaje Forense Digital</button>
+    <button class="nav-tab" data-tab="blog" type="button">4. Blog SEO → Astro</button>
+    <button class="nav-tab" data-tab="historial" type="button">5. Historial</button>
+  </nav>
+
+  <main class="workspace">
+    <!-- ==================== TAB 1: HU-1 DOCTOR ==================== -->
+    <section id="tab-doctor" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>Semáforo de Operación Local (Doctor)</h2>
+          <p>Comprueba disponibilidad de Python, BeeAI, servidor Ollama, modelo IBM Granite, corpus normativo Docling y herramientas forenses.</p>
+        </div>
+        <button id="btn-refresh-doctor" class="btn btn-secondary" type="button">Revalidar entorno</button>
+      </div>
+
+      <div id="doctor-banner" class="alert-banner alert-info">Cargando estado de los subsistemas…</div>
+      <div id="doctor-grid" class="doctor-grid"></div>
+
+      <div class="card mt-lg">
+        <h3>Explorador directo del Corpus Normativo Local / OpenRAG</h3>
+        <p class="muted">Prueba consultas deterministas sobre el corpus antes de redactar (sin consumir inferencia LLM).</p>
+        <form id="form-corpus-search" class="inline-search">
+          <input id="corpus-q" type="text" placeholder="Ej.: requisitos del libelo artículo 340, cadena de custodia hash, mensaje de datos…" required />
+          <select id="corpus-mode">
+            <option value="civil">Filtro: Civil</option>
+            <option value="forense">Filtro: Forense</option>
+            <option value="blog">Filtro: Todo el corpus</option>
+          </select>
+          <button class="btn btn-primary" type="submit">Buscar normativa</button>
+        </form>
+        <div id="corpus-results" class="passages-list mt-md"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: HU-2 CIVIL ==================== -->
+    <section id="tab-civil" class="tab-panel">
+      <div class="alert-banner alert-warning">
+        <strong>Advertencia de responsabilidad profesional:</strong> El sistema genera un <em>borrador asistido</em> con estructura determinista y citas verificadas contra el corpus local. Todo dato no suministrado se rotula <code>[POR COMPLETAR]</code>. Antes de firmar o consignar, el abogado debe verificar vigencia normativa, competencia (materia, cuantía y territorio) y representación.
+      </div>
+
+      <div class="civil-layout">
+        <form id="form-civil" class="card form-column">
+          <div class="form-row-between">
+            <h3>Datos estructurados del escrito</h3>
+            <div class="segmented">
+              <button type="button" class="seg-btn active" data-civil-tipo="demanda">Demanda (Libelo)</button>
+              <button type="button" class="seg-btn" data-civil-tipo="diligencia">Diligencia</button>
+            </div>
+          </div>
+
+          <input type="hidden" id="civ-tipo" value="demanda" />
+
+          <div class="field-group">
+            <label for="civ-tribunal">Tribunal competente (Ord. 1.º)</label>
+            <input id="civ-tribunal" type="text" placeholder="Ej.: Juzgado Primero de Primera Instancia en lo Civil, Mercantil y del Tránsito de la Circunscripción Judicial del Área Metropolitana de Caracas" />
+          </div>
+
+          <!-- Campos exclusivos de Demanda -->
+          <div id="civil-demanda-fields">
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="civ-materia">Materia / Acción</label>
+                <input id="civ-materia" type="text" value="Cumplimiento de contrato" />
+              </div>
+              <div class="field-group">
+                <label for="civ-ciudad">Ciudad de presentación</label>
+                <input id="civ-ciudad" type="text" placeholder="Ej.: Caracas" />
+              </div>
+            </div>
+
+            <fieldset class="subcard">
+              <legend>Parte Demandante (Ord. 2.º y 3.º)</legend>
+              <div class="grid-2">
+                <div class="field-group">
+                  <label for="civ-dte-nombre">Nombre o Razón Social</label>
+                  <input id="civ-dte-nombre" type="text" placeholder="Nombre completo o denominación" />
+                </div>
+                <div class="field-group">
+                  <label for="civ-dte-cedula">Cédula de Identidad / RIF</label>
+                  <input id="civ-dte-cedula" type="text" placeholder="V-12.345.678 / J-00000000-0" />
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="civ-dte-domicilio">Domicilio civil</label>
+                <input id="civ-dte-domicilio" type="text" placeholder="Ciudad / Municipio y dirección" />
+              </div>
+              <label class="checkbox-inline">
+                <input id="civ-dte-pj" type="checkbox" /> Es persona jurídica (habilita datos de Registro Mercantil, Ord. 3.º)
+              </label>
+              <div id="wrap-dte-registro" class="field-group hidden">
+                <label for="civ-dte-registro">Datos de Registro Mercantil / Civil</label>
+                <input id="civ-dte-registro" type="text" placeholder="Registro Mercantil ___, fecha ___, N.º ___, Tomo ___" />
+              </div>
+            </fieldset>
+
+            <fieldset class="subcard">
+              <legend>Parte Demandada (Ord. 2.º y 3.º)</legend>
+              <div class="grid-2">
+                <div class="field-group">
+                  <label for="civ-ddo-nombre">Nombre o Razón Social</label>
+                  <input id="civ-ddo-nombre" type="text" placeholder="Nombre completo o denominación" />
+                </div>
+                <div class="field-group">
+                  <label for="civ-ddo-cedula">Cédula de Identidad / RIF</label>
+                  <input id="civ-ddo-cedula" type="text" placeholder="V-23.456.789 / J-00000000-0" />
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="civ-ddo-domicilio">Domicilio civil</label>
+                <input id="civ-ddo-domicilio" type="text" placeholder="Ciudad / Municipio y dirección" />
+              </div>
+              <label class="checkbox-inline">
+                <input id="civ-ddo-pj" type="checkbox" /> Es persona jurídica (Ord. 3.º)
+              </label>
+              <div id="wrap-ddo-registro" class="field-group hidden">
+                <label for="civ-ddo-registro">Datos de Registro de la demandada</label>
+                <input id="civ-ddo-registro" type="text" placeholder="Registro Mercantil ___, fecha ___, N.º ___, Tomo ___" />
+              </div>
+            </fieldset>
+
+            <fieldset class="subcard">
+              <legend>Representación Judicial y Domicilio Procesal (Ord. 8.º y 9.º / Art. 174)</legend>
+              <div class="grid-2">
+                <div class="field-group">
+                  <label for="civ-apo-nombre">Abogado apoderado</label>
+                  <input id="civ-apo-nombre" type="text" placeholder="Nombres y apellidos del abogado" />
+                </div>
+                <div class="field-group">
+                  <label for="civ-apo-inpre">N.º Inpreabogado</label>
+                  <input id="civ-apo-inpre" type="text" placeholder="Ej.: 123.456" />
+                </div>
+              </div>
+              <label class="checkbox-inline">
+                <input id="civ-apo-poder" type="checkbox" /> Poder autenticado consignado con el libelo (Ord. 8.º)
+              </label>
+              <div class="field-group mt-sm">
+                <label for="civ-dom-procesal">Domicilio procesal para notificaciones (Art. 174 CPC, Ord. 9.º)</label>
+                <input id="civ-dom-procesal" type="text" placeholder="Dirección exacta de la sede u oficina del apoderado/demandante" />
+              </div>
+            </fieldset>
+
+            <div class="field-group">
+              <label for="civ-hechos">Relación de los hechos (uno por línea, con fechas y cifras exactas — Ord. 5.º)</label>
+              <textarea id="civ-hechos" rows="5" placeholder="1. En fecha 15 de marzo de 2025 las partes suscribieron contrato de arrendamiento/suministro...&#10;2. El demandado incumplió el pago convenido de..."></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="civ-pretension">Objeto de la pretensión / Petitorio concreto (Ord. 4.º)</label>
+              <textarea id="civ-pretension" rows="3" placeholder="Primero: Que el demandado convenga o en su defecto sea condenado por el Tribunal a..."></textarea>
+            </div>
+
+            <label class="checkbox-inline">
+              <input id="civ-danos" type="checkbox" /> Se demandan daños y perjuicios (Ord. 7.º)
+            </label>
+            <div id="wrap-civ-danos" class="field-group hidden">
+              <label for="civ-detalle-danos">Especificación de daños y perjuicios y sus causas (Ord. 7.º)</label>
+              <textarea id="civ-detalle-danos" rows="2" placeholder="Detalle cada partida de daño emergente / lucro cesante y su causa directa..."></textarea>
+            </div>
+
+            <div class="grid-2 mt-sm">
+              <div class="field-group">
+                <label for="civ-cuantia">Estimación de la demanda / Cuantía</label>
+                <input id="civ-cuantia" type="text" placeholder="Estimo la presente demanda en la cantidad de..." />
+              </div>
+              <div class="field-group">
+                <label for="civ-pruebas">Nota de pruebas adicionales (opcional)</label>
+                <input id="civ-pruebas" type="text" placeholder="Reserva para el lapso probatorio..." />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="civ-instrumentos">Instrumentos fundamentales producidos con el libelo (uno por línea — Ord. 6.º)</label>
+              <textarea id="civ-instrumentos" rows="3" placeholder="Contrato original autenticado en fecha...&#10;Facturas aceptadas números..."></textarea>
+            </div>
+          </div>
+
+          <!-- Campos exclusivos de Diligencia -->
+          <div id="civil-diligencia-fields" class="hidden">
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="dil-expediente">N.º de Expediente</label>
+                <input id="dil-expediente" type="text" placeholder="Ej.: AP11-V-2025-000123" />
+              </div>
+              <div class="field-group">
+                <label for="dil-ciudad">Ciudad</label>
+                <input id="dil-ciudad" type="text" placeholder="Ej.: Caracas" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="dil-firmante">Nombre del firmante</label>
+                <input id="dil-firmante" type="text" placeholder="Nombre del abogado o parte" />
+              </div>
+              <div class="field-group">
+                <label for="dil-caracter">Carácter con que actúa</label>
+                <input id="dil-caracter" type="text" value="apoderado judicial de la parte actora" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="dil-solicitud">Exposición y solicitud concreta</label>
+              <textarea id="dil-solicitud" rows="4" placeholder="Solicito se expida por Secretaría copia certificada de..."></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <label class="checkbox-inline">
+              <input id="civ-use-agent" type="checkbox" checked /> Activar agente investigador BeeAI (<code>buscar_normativa</code>)
+            </label>
+            <button id="btn-civil-generate" class="btn btn-primary" type="submit">Generar borrador civil</button>
+          </div>
+        </form>
+
+        <!-- Validador lateral Art. 340 CPC + Resultado -->
+        <div class="civil-side">
+          <div id="art340-card" class="card">
+            <div class="form-row-between">
+              <h3>Control de Requisitos · Art. 340 CPC</h3>
+              <span id="art340-summary" class="pill pill-warn">0 / 9 cubiertos</span>
+            </div>
+            <p class="muted">Los ordinales pendientes no se inventan: se insertarán como <code>[POR COMPLETAR]</code>.</p>
+            <ul id="art340-list" class="checklist"></ul>
+          </div>
+
+          <div id="civil-output-wrap" class="card mt-md hidden">
+            <div class="doc-toolbar">
+              <h3>Borrador Civil Generado</h3>
+              <div class="toolbar-btns">
+                <button type="button" class="btn btn-sm" data-action="copy" data-target="civil">Copiar MD</button>
+                <button type="button" class="btn btn-sm" data-action="md" data-target="civil">Descargar .md</button>
+                <button type="button" class="btn btn-sm btn-accent" data-action="docx" data-target="civil">Exportar .docx para firma</button>
+              </div>
+            </div>
+            <div id="civil-issues" class="issues-stack"></div>
+            <div class="doc-split-citations">
+              <article id="civil-doc" class="rendered-doc"></article>
+              <aside id="civil-citations" class="citations-drawer"></aside>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HU-3 FORENSE ==================== -->
+    <section id="tab-forense" class="tab-panel">
+      <div class="alert-banner alert-warning">
+        <strong>Principio pericial (ISO/IEC 27037 · Manual Único de Cadena de Custodia):</strong> Las secciones 1, 3 (hashes), 5 (hechos), 7 (limitaciones) y 9 (custodia) las calcula <strong>Python de forma determinista</strong>. El LLM nunca decide autenticidad, autoría ni manipulación; el documento es un borrador sujeto a reproducción y firma del perito.
+      </div>
+
+      <form id="form-forense" class="card">
+        <div class="grid-3">
+          <div class="field-group">
+            <label for="for-archivos">Archivos de evidencia digital (audio, foto, captura, WhatsApp)</label>
+            <input id="for-archivos" type="file" multiple required />
+          </div>
+          <div class="field-group">
+            <label for="for-tipo">Modalidad</label>
+            <select id="for-tipo">
+              <option value="auto">Detección automática (recomendado)</option>
+              <option value="audio">Audio / Nota de voz</option>
+              <option value="imagen">Fotografía / Imagen</option>
+              <option value="captura">Captura de pantalla</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="for-expediente">Expediente / Referencia</label>
+            <input id="for-expediente" type="text" placeholder="Ej.: MP-123456-2026" />
+          </div>
+        </div>
+        <div class="grid-3 mt-sm">
+          <div class="field-group">
+            <label for="for-solicitante">Autoridad o parte solicitante</label>
+            <input id="for-solicitante" type="text" placeholder="Fiscalía / Tribunal / Parte" />
+          </div>
+          <div class="field-group">
+            <label for="for-perito">Perito responsable</label>
+            <input id="for-perito" type="text" placeholder="Dejar vacío para marcador [POR COMPLETAR]" />
+          </div>
+          <div class="field-group">
+            <label for="for-entrega">Entregado por (Cadena de custodia)</label>
+            <input id="for-entrega" type="text" placeholder="Identificación de quien consigna el soporte" />
+          </div>
+        </div>
+        <div class="field-group mt-sm">
+          <label for="for-objeto">Objeto de la pericia</label>
+          <input id="for-objeto" type="text" placeholder="Ej.: Determinar huellas criptográficas, propiedades de contenedor/EXIF y compatibilidad técnica de los archivos recibidos." />
+        </div>
+        <div class="form-actions">
+          <button id="btn-forense-inspect" class="btn btn-secondary" type="button">1. Medir hechos y hashes ahora (sin LLM)</button>
+          <button id="btn-forense-generate" class="btn btn-primary" type="submit">2. Generar borrador de informe forense</button>
+        </div>
+      </form>
+
+      <!-- Panel dividido HU-3: Hechos medidos vs Borrador + Citas -->
+      <div id="forense-split" class="forense-split mt-md hidden">
+        <div class="card facts-pane">
+          <h3>Hechos Medidos Deterministas (Python)</h3>
+          <p class="muted">Valores calculados directamente sobre los bytes recibidos. Haz clic en cualquier hash para copiarlo.</p>
+          <div id="forense-facts-list" class="facts-cards"></div>
+        </div>
+
+        <div class="card draft-pane">
+          <div class="doc-toolbar">
+            <h3>Borrador de Informe Técnico Forense</h3>
+            <div class="toolbar-btns">
+              <button type="button" class="btn btn-sm" data-action="copy" data-target="forense">Copiar MD</button>
+              <button type="button" class="btn btn-sm" data-action="md" data-target="forense">Descargar .md</button>
+              <button type="button" class="btn btn-sm btn-accent" data-action="docx" data-target="forense">Exportar .docx para firma</button>
+            </div>
+          </div>
+          <div id="forense-issues" class="issues-stack"></div>
+          <article id="forense-doc" class="rendered-doc empty-state">
+            Pulsa «2. Generar borrador de informe forense» para redactar las secciones 4, 6 y 8 sobre estos hechos medidos.
+          </article>
+          <aside id="forense-citations" class="citations-drawer mt-md"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MODO BLOG ==================== -->
+    <section id="tab-blog" class="tab-panel">
+      <div class="alert-banner alert-info">
+        <strong>Control editorial y de obra derivada:</strong> El artículo se entrega siempre con <code>draft: true</code>, sin H1 en el cuerpo (compatible con layouts Astro), atribución a la fuente original y auditoría determinista de similitud literal (8-gramas) y citas normativas.
+      </div>
+
+      <form id="form-blog" class="card">
+        <div class="grid-2">
+          <div class="field-group">
+            <label for="blog-url">URL del artículo fuente (validación TLS + anti-SSRF por salto)</label>
+            <input id="blog-url" type="url" placeholder="https://ejemplo.com/articulo-tecnico" />
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="blog-autor">Autor en frontmatter</label>
+              <input id="blog-autor" type="text" value="Equipo editorial" />
+            </div>
+            <div class="field-group">
+              <label for="blog-palabras">Palabras objetivo</label>
+              <input id="blog-palabras" type="number" value="1200" min="250" max="4000" step="50" />
+            </div>
+          </div>
+        </div>
+        <div class="field-group mt-sm">
+          <label for="blog-texto">O pega directamente el texto fuente (modo offline / air-gapped)</label>
+          <textarea id="blog-texto" rows="5" placeholder="Si pegas texto aquí se usará directamente sin descargar ninguna URL..."></textarea>
+        </div>
+        <div class="grid-2 mt-sm">
+          <div class="field-group">
+            <label for="blog-titulo-fuente">Título de la fuente (opcional si usas texto local)</label>
+            <input id="blog-titulo-fuente" type="text" placeholder="Título original de referencia" />
+          </div>
+          <div class="field-group">
+            <label for="blog-url-atribucion">URL para atribución (opcional si pegaste el texto)</label>
+            <input id="blog-url-atribucion" type="url" placeholder="https://fuente-original.org/post" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <label class="checkbox-inline">
+            <input id="blog-use-agent" type="checkbox" checked /> Enriquecer con normativa venezolana si aplica (<code>RequirementAgent</code>)
+          </label>
+          <button id="btn-blog-generate" class="btn btn-primary" type="submit">Generar artículo Astro SEO</button>
+        </div>
+      </form>
+
+      <div id="blog-output-wrap" class="card mt-md hidden">
+        <div class="doc-toolbar">
+          <h3>Artículo Astro + Auditoría SEO</h3>
+          <div class="toolbar-btns">
+            <button type="button" class="btn btn-sm" data-action="copy" data-target="blog">Copiar MD</button>
+            <button type="button" class="btn btn-sm" data-action="md" data-target="blog">Descargar .md</button>
+            <button type="button" class="btn btn-sm btn-accent" data-action="docx" data-target="blog">Exportar .docx</button>
+          </div>
+        </div>
+        <div id="blog-metrics" class="metrics-bar"></div>
+        <div id="blog-issues" class="issues-stack"></div>
+        <div class="doc-split-citations">
+          <article id="blog-doc" class="rendered-doc"></article>
+          <aside id="blog-citations" class="citations-drawer"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: HISTORIAL ==================== -->
+    <section id="tab-historial" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Historial de Borradores Generados</h2>
+          <p>Archivos almacenados localmente en <code>Articulos Generados/</code> junto con su informe JSON de auditoría.</p>
+        </div>
+        <button id="btn-refresh-history" class="btn btn-secondary" type="button">Actualizar lista</button>
+      </div>
+      <div id="history-list" class="card"></div>
+      <div id="history-viewer" class="card mt-md hidden">
+        <div class="doc-toolbar">
+          <h3 id="history-viewer-title">Documento</h3>
+          <div class="toolbar-btns">
+            <button type="button" class="btn btn-sm" data-action="copy" data-target="history">Copiar MD</button>
+            <button type="button" class="btn btn-sm btn-accent" data-action="docx" data-target="history">Exportar .docx para firma</button>
+          </div>
+        </div>
+        <article id="history-doc" class="rendered-doc"></article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

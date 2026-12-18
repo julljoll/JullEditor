@@ -1,0 +1,15 @@
+# JullAgent v5 — dependencias del agente y estación web local (Python 3.11 a 3.13; beeai-framework no soporta 3.14 aún)
+beeai-framework>=0.1.86
+pydantic>=2.7
+httpx>=0.27
+beautifulsoup4>=4.12
+pillow>=10.0
+python-dotenv>=1.0
+python-docx>=1.1
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+python-multipart>=0.0.9
+# Opcional: cliente de OpenRAG (el servidor se instala aparte con `uvx --python 3.13 openrag`)
+openrag-sdk>=0.3
+# Pruebas
+pytest>=8

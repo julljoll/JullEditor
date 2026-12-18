@@ -1,3 +1,1 @@
-"""
-Paquete backend de Granite Blog Writer.
-"""
+"""Paquete backend de JullEditor v5."""

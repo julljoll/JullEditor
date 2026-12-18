@@ -1,53 +1,37 @@
-# Dependencies
-node_modules/
-*/node_modules/
-**/node_modules/
-.pnpm-store/
-.yarn/
-bun.lockb
+# Entornos virtuales y caché de Python
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ruff_cache/
 
-# Astro & Build Outputs
-.astro/
-**/.astro/
-.vercel/
-**/.vercel/
-dist/
-**/dist/
-build/
-**/build/
-.cache/
-**/.cache/
+# Caché de índice local y salidas temporales
+.jull_cache/
+.julleditor_db/
 tmp/
+logs/
 *.log
 
-# Environment Variables & Secrets (Prevent GitHub Push Protection rejection)
+# Variables de entorno y secretos
 .env
 .env.*
 *.env
 **/.env
 **/.env.*
+!.env.agent.example
 !.env.example
 
-# Operating System & Editor Files
+# Salidas generadas por el operador
+Articulos Generados/
+
+# Sistema operativo y editores
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Python Cache & Virtual Environments
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-.venv/
-pip-log.txt
-pip-delete-this-directory.txt
-logs/
-
-# Legacy Symlinks / Backward-Compatibility Junctions (root only)
-/blog/
