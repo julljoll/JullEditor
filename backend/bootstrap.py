@@ -10,8 +10,8 @@ computadora recién formateada:
   3. Verifica Ollama; si no está instalado, lo instala automáticamente
      (Windows: winget → fallback descarga oficial del instalador .exe;
       Linux/macOS: script oficial curl | sh / brew).
-  4. Según las características detectadas, descarga el modelo IBM Granite
-     acorde al hardware (granite3.3:8b o granite3.3:2b) vía 'ollama pull'.
+  4. Recomienda y descarga IBM Granite 3.3 2B como perfil ligero base;
+     Granite 3.3 8B queda disponible como alternativa manual.
 
 Todo el diagnóstico pesado reutiliza backend.system_profiler (fuente única
 de verdad), y el control de servicios reutiliza las funciones de run.py.
@@ -97,6 +97,24 @@ def analyze_computer() -> dict:
     _emit("hardware", ram_gb=profile["ram_gb"], cpu_count=profile["cpu_count"],
           model=profile.get("recommended_model"))
     return profile
+
+
+def configure_local_runtime(profile: dict) -> None:
+    """Set conservative defaults before Ollama is started; preserve user choices."""
+    defaults = {
+        "OLLAMA_HOST": "127.0.0.1:11434",
+        "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
+        "OLLAMA_NO_CLOUD": "1",
+        "OLLAMA_NUM_PARALLEL": "1",
+        "OLLAMA_MAX_LOADED_MODELS": "1",
+        "OLLAMA_KEEP_ALIVE": "10m",
+        "OLLAMA_CONTEXT_LENGTH": str(profile["recommended_ctx"]),
+        "NUM_CTX": str(profile["recommended_ctx"]),
+        "NUM_THREAD": str(profile["recommended_threads"]),
+    }
+    for name, value in defaults.items():
+        if not os.environ.get(name):
+            os.environ[name] = value
 
 
 # --------------------------------------------------------------------------
@@ -317,8 +335,10 @@ def installed_ollama_models(base_url: str = "http://localhost:11434") -> list[st
 
 def download_granite_model(recommended: str, base_url: str = "http://localhost:11434") -> bool:
     """Descarga (ollama pull) el modelo Granite acorde al hardware detectado."""
-    already = any(name == recommended or name.startswith(recommended.split(":")[0])
-                  for name in installed_ollama_models(base_url))
+    already = any(
+        name == recommended or name == f"{recommended}:latest"
+        for name in installed_ollama_models(base_url)
+    )
     if already:
         print(f"[OK] El modelo '{recommended}' ya esta descargado en Ollama.")
         return True
@@ -348,9 +368,14 @@ def run_bootstrap(auto_install: bool = True, base_url: str | None = None) -> dic
     """
     base_url = base_url or os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     profile = analyze_computer()
-
     print("\n--- Verificacion de dependencias Python ---")
     profile["deps_ok"] = ensure_python_dependencies(auto_install)
+    if profile["deps_ok"]:
+        from dotenv import load_dotenv
+
+        load_dotenv(WORKSPACE_ROOT / ".env")
+    configure_local_runtime(profile)
+    base_url = os.getenv("OLLAMA_BASE_URL", base_url)
 
     print("\n--- Verificacion de Ollama ---")
     profile["ollama_ok"] = ensure_ollama_installed(auto_install)

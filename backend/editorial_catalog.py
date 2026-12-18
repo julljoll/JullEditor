@@ -73,8 +73,8 @@ DEFAULT_JURISDICTION = "auto"
 # PASO 6 — Parámetros técnicos de inferencia (Ajustes Avanzados)
 # ---------------------------------------------------------------------------
 MODELS: list[tuple[str, str]] = [
-    ("granite3.3:8b", "IBM Granite 3.3 8B (Modelo predeterminado)"),
-    ("granite3.3:2b", "IBM Granite 3.3 2B (Equipos con recursos limitados)"),
+    ("granite3.3:2b", "IBM Granite 3.3 2B (Predeterminado · ligero)"),
+    ("granite3.3:8b", "IBM Granite 3.3 8B (Alternativa · más recursos)"),
 ]
 
 WORD_COUNT_TARGETS: list[tuple[int, str]] = [
@@ -86,7 +86,7 @@ WORD_COUNT_TARGETS: list[tuple[int, str]] = [
 
 DEFAULT_TEMPERATURE = 0.0      # Ajuste conservador; no garantiza exactitud factual
 TEMPERATURE_RANGE: tuple[float, float] = (0.0, 1.0)
-DEFAULT_MODEL = "granite3.3:8b"
+DEFAULT_MODEL = "granite3.3:2b"
 DEFAULT_WORD_COUNT = 1000
 
 

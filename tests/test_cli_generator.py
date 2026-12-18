@@ -38,7 +38,7 @@ def test_save_and_get_preloaded_file(tmp_path):
         "tone": "analista_tsj_revista",
         "jurisdiction": "venezuela",
         "temperature": 0.0,
-        "model": "granite3.3:8b",
+        "model": "granite3.3:2b",
         "target_words": 1000,
     }
     parsed = {

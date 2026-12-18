@@ -9,3 +9,4 @@ beautifulsoup4>=4.12.3
 PyYAML>=6.0.2
 pyarrow
 data-prep-toolkit>=1.1.8,<2.0.0
+beeai-framework==0.1.87

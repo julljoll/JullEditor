@@ -382,7 +382,7 @@ def save_final_article(title: str, markdown_content: str, metadata: dict[str, An
             f"slug: {q}{clean_title}{q}{bs}n"
             f"article_type: {q}{article_type}{q}{bs}n"
             f"theme: {q}{meta.get('theme', 'cybersecurity')}{q}{bs}n"
-            f"model: {q}{meta.get('model', 'granite3.3:8b')}{q}{bs}n"
+            f"model: {q}{meta.get('model', 'granite3.3:2b')}{q}{bs}n"
             f"tone: {q}{meta.get('tone', 'conversational')}{q}{bs}n"
             f"editorial_mode: {q}{meta.get('editorial_mode', 'magazine')}{q}{bs}n"
             f"word_count: {word_count}{bs}n"
@@ -485,7 +485,7 @@ def list_articles_history(limit: int = 20, offset: int = 0) -> list[dict[str, An
             article_type = "blog_post"
             date = datetime.fromtimestamp(os.path.getmtime(filepath)).strftime("%Y-%m-%d %H:%M")
             word_count = 0
-            model = "granite3.3:8b"
+            model = "granite3.3:2b"
             
             if content.startswith("---"):
                 parts = content.split("---", 2)

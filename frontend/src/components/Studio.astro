@@ -17,8 +17,8 @@ import UswdsIcon from './UswdsIcon.astro';
     </div>
     <h1>Generador de artículos para Astro</h1>
     <p class="hero-lead">
-      Redacta artículos desde notas, documentos fuente o enlaces. IBM Granite procesa las opciones
-      editoriales localmente; revisa el borrador Markdown y su vista visual antes de guardar o publicar.
+      BeeAI Framework conecta FastAPI con IBM Granite en Ollama local. Importa una URL cuando haya
+      conexión o carga una fuente local; revisa el Markdown y su vista visual antes de publicar en Astro.
     </p>
   </section>
 
@@ -33,12 +33,13 @@ import UswdsIcon from './UswdsIcon.astro';
           <div class="scrape-header">
             <div class="scrape-header-title">
               <UswdsIcon name="link" />
-              <span>Importar y mejorar artículo desde enlace web (URL externa)</span>
+              <span>Importar fuente desde enlace web (requiere Internet)</span>
             </div>
-            <span class="scrape-badge">Scraper & Reversión</span>
+            <span class="scrape-badge">INGESTA CONECTADA</span>
           </div>
           <p class="scrape-description">
-            Pega el enlace de un blog, noticia o doctrina. JullEditor extraerá su texto limpio sin publicidad, completará los campos automáticamente y preparará la base para mejorarlo y regenerarlo con rigor pericial.
+            La extracción de un enlace requiere conexión a ese sitio. En modo air-gapped, pega el texto
+            fuente o carga un archivo local; la URL puede conservarse como atribución sin descargarse.
           </p>
           <div class="scrape-input-group">
             <input
@@ -106,7 +107,7 @@ import UswdsIcon from './UswdsIcon.astro';
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="article-model">Modelo IBM Granite</label>
+            <label class="form-label" for="article-model">Modelo IBM Granite (BeeAI + Ollama local)</label>
             <select id="article-model" class="form-select" name="model" disabled>
               <option value="">Cargando…</option>
             </select>
@@ -161,18 +162,19 @@ import UswdsIcon from './UswdsIcon.astro';
           <div class="local-engine-header">
             <div class="local-engine-title-wrap">
               <UswdsIcon name="memory" />
-              <span class="local-engine-title">Motor local IBM Granite</span>
+              <span class="local-engine-title">BeeAI Framework · motor local</span>
             </div>
-            <span class="local-engine-badge">OLLAMA · LOCAL</span>
+            <span class="local-engine-badge">BEEAI · OLLAMA</span>
           </div>
-          <div class="local-engine-model">IBM Granite 3.3 & Ollama</div>
+          <div class="local-engine-model">IBM Granite 3.3 2B · perfil CPU local · Ollama</div>
           <p class="local-engine-desc">
-            Instalación y arranque en un solo clic. Para instalar dependencias, configurar la IA local y abrir JullEditor en tu navegador, ejecuta en la carpeta raíz:
+            Generación y chat locales, sin proveedor de IA en la nube. Para iniciar sin descargas ni
+            solicitudes externas, prepara previamente las dependencias, Astro y el modelo, y ejecuta:
           </p>
 
           <div class="bat-run-pill">
             <UswdsIcon name="shield" />
-            <code>ejecutar_local.bat</code>
+            <code>ejecutar_air_gapped.bat</code>
           </div>
 
           <div id="ollama-live-status" class="local-engine-live-status">
@@ -491,7 +493,15 @@ import UswdsIcon from './UswdsIcon.astro';
       try {
         const data = await requestJson('/backend-api/api/ai-status');
         dot.className = `status-indicator-dot ${data.connected ? 'online' : 'offline'}`;
-        statusText.textContent = data.message;
+        statusText.textContent = `BeeAI · ${data.message}`;
+        if (data.air_gapped) {
+          if (scrapeButton) scrapeButton.disabled = true;
+          if (scrapeStatus) {
+            scrapeStatus.textContent = 'Modo air-gapped activo: importación desde URL bloqueada. Pega texto o carga un archivo local.';
+          }
+        } else {
+          if (scrapeStatus) scrapeStatus.textContent = 'La extracción web requiere conexión; la redacción con BeeAI y Granite permanece local.';
+        }
         if (data.connected && Array.isArray(data.models) && data.models.length) {
           statusText.textContent += ` · Modelos: ${data.models.join(', ')}`;
         }
@@ -596,7 +606,7 @@ import UswdsIcon from './UswdsIcon.astro';
       if (!form.reportValidity() || !output || !status || !generateButton) return;
       const values = new FormData(form);
       generateButton.disabled = true;
-      status.textContent = 'Generando y validando el borrador con FastAPI, IBM Granite y el corpus local cuando corresponda…';
+      status.textContent = 'Generando el borrador con BeeAI, Granite local y el corpus local cuando corresponda…';
       if (auditResults) auditResults.textContent = '';
       try {
         const result = await requestJson('/backend-api/api/ai-action', {

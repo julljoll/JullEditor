@@ -1,8 +1,8 @@
 # JullEditor
 
 <p align="center">
-  <strong>Estudio editorial para crear, editar y preparar artículos técnicos y jurídicos.</strong><br>
-  Una interfaz Astro conectada a FastAPI y a IBM Granite mediante Ollama local.
+  <strong>Estudio editorial Python para crear artículos técnicos y jurídicos.</strong><br>
+  Interfaz Textual con BeeAI Framework e IBM Granite mediante Ollama local.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Interfaz principal:** Studio está disponible en `/` y `/studio`; Writer en `/writer`. La generación y el chat del MVP usan IBM Granite local a través de FastAPI y Ollama. El asistente puede equivocarse: confirma las referencias en las fuentes y revisa los resultados de validación.
+> **Interfaz predeterminada:** JullEditor abre su interfaz editorial Python Textual. BeeAI Framework conecta la generación con IBM Granite local a través de Ollama. Astro Studio/Writer permanece como ruta web opcional de compatibilidad y publicación. El asistente puede equivocarse: confirma las referencias en las fuentes y revisa los resultados de validación.
 
 > **Recomendación de uso:** el panel está diseñado para computadoras y aprovecha monitores amplios para mostrar edición, configuración y auditoría en paralelo. En pantallas estrechas los paneles se apilan sin ocultar funciones.
 
@@ -37,35 +37,38 @@
 
 | Área | Función |
 |---|---|
-| **Studio** (`/`, `/studio`) | Configura tema, tono, estilo revista/clásico/Astro, jurisdicción, modelo y extensión; importa fuentes, genera artículos, edita Markdown, revisa la vista segura y guarda o publica. |
-| **Writer** (`/writer`) | Chat editorial local y editor Markdown con la misma vista previa sincronizada y sanitizada que Studio. |
-| **Artículos publicados** (`/<slug>`) | Las páginas de artículos existentes se mantienen accesibles desde sus URLs. |
-| **Backend** | FastAPI ofrece la API, el motor local y las integraciones del Studio. |
+| **Editor Python** (`python run.py`) | Selecciona fuentes locales, configura tema, voz, modelo y extensión, redacta con BeeAI/Granite y guarda/audita el artículo. |
+| **API** | FastAPI ofrece rutas locales para generación, historial, validación e integraciones. |
+| **Studio/Writer Astro** (`python run.py --web`) | Interfaz web opcional con edición, vista previa y publicación del contenido Astro. Requiere Node.js y dependencias de `frontend/`. |
 | **Contenido** | Corpus local de fuentes venezolanas y técnicas para apoyar el trabajo editorial. |
 
 ### Arquitectura
 
 ```mermaid
 flowchart LR
-    U[Persona usuaria] --> A[Astro: Studio y artículos publicados]
-    A -->|proxy server-side /backend-api/| F[FastAPI]
-    F -->|generación y chat| O[IBM Granite · Ollama local]
+    U[Persona usuaria] --> T[Textual · interfaz Python predeterminada]
+    T --> B[BeeAI Framework]
+    B -->|Ollama local| O[IBM Granite]
+    T -->|opcional| F[FastAPI]
+    F -->|web opcional| A[Astro Studio / artículos publicados]
     F -->|contexto local cuando aplica| R[Corpus jurídico local]
 ```
 
-En un despliegue local, `run.py` inicia Astro y FastAPI. En Vercel se despliega Astro; FastAPI y, cuando se usa, Ollama deben ejecutarse en una infraestructura externa accesible.
+BeeAI Framework no incluye una interfaz editorial de usuario final. El inicio predeterminado usa Textual, una interfaz Python del proyecto. La opción `--web` conserva Astro Studio y el destino editorial Astro, pero exige Node.js.
+
+La interfaz sigue siendo el Studio/Writer de Astro, integrado con BeeAI Framework en FastAPI; no se incorpora Agent Stack, para conservar el flujo de publicación Astro y el modo sin servicios de plataforma adicionales.
 
 ## Flujo de trabajo
 
 ### Studio y Writer: redactar, editar o revisar
 
 1. Abre Studio y elige las opciones editoriales, el modelo IBM Granite y la extensión.
-2. Pega notas, carga un `.md`, `.txt` o `.json` local, o usa el extractor de URL cuando tengas conexión.
+2. Pega notas, carga un `.md`, `.txt` o `.json` local, o importa una URL cuando tengas conexión. En modo air-gapped, la extracción web se bloquea y la URL solo queda como referencia.
 3. Edita el Markdown; la vista visual se actualiza al escribir y sanitiza el HTML antes de renderizarlo.
 4. Ejecuta la auditoría SEO/legal, guarda el borrador y, tras revisarlo, publícalo en la colección Astro.
 5. En Writer puedes conversar con Granite sobre el borrador abierto y decidir si aplicas una respuesta.
 
-Las llamadas de generación, chat y estado salen del navegador solo hacia la ruta proxy de Astro (`/backend-api/`), que reenvía las solicitudes a FastAPI. No se envían solicitudes del navegador directamente a proveedores de modelos.
+Las llamadas de generación, chat y estado salen del navegador solo hacia la ruta proxy de Astro (`/backend-api/`), que reenvía las solicitudes a FastAPI. FastAPI usa BeeAI Framework con Ollama local; no se envían solicitudes del navegador directamente a proveedores de modelos.
 
 ### Temas y enfoques
 
@@ -78,37 +81,36 @@ El Studio ofrece plantillas de informática forense/TSJ, delitos informáticos, 
 | Componente | Requisito |
 |---|---|
 | Python | 3.10 o superior |
-| Node.js | 22 o superior |
-| Ollama | Necesario para las funciones locales de generación del Studio |
-| npm | Incluido con Node.js; las dependencias de Astro se instalan desde `frontend/` |
+| Ollama | Necesario para la generación local con Granite |
+| BeeAI Framework | Se instala desde `requirements.txt` dentro de `.venv` |
+| Node.js y npm | Solo para la interfaz web Astro opcional (`--web`) |
 
 ### Instalar
 
-Desde la raíz del repositorio, crea un entorno Python e instala las dependencias:
+Para usar la interfaz Python predeterminada, ejecuta el lanzador de tu sistema:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-
-Push-Location frontend
-npm ci --include=optional --workspaces=false
-Pop-Location
+.\ejecutar_local.bat
 ```
 
-Para desarrollo en macOS/Linux, activa el entorno con `source .venv/bin/activate`; ejecuta los comandos npm dentro de `frontend/`.
+En macOS/Linux, desde la raíz ejecuta `bash ./ejecutar_local.sh`. Ambos lanzadores preparan `.venv`; el bootstrap analiza CPU/RAM, instala las dependencias que falten, configura Ollama con concurrencia/modelos limitados y prepara `granite3.3:2b`. La primera ejecución necesita conexión para instalar paquetes y descargar el modelo; después la inferencia es local.
 
 ### Inicio rápido en Windows (sin conocimientos técnicos · 1 solo clic)
 
-Si estás en Windows y deseas una configuración y arranque 100% automático:
-1. Haz doble clic en **`ejecutar_local.bat`**:
-   - Detecta e instala Python 3.12 y sus dependencias automáticamente en un entorno virtual (`.venv`).
-   - Detecta e instala Ollama de forma silenciosa si no está presente en el equipo.
-   - Inicia el servicio de IA local en segundo plano (`ollama serve`).
-   - Analiza la memoria RAM de tu PC y descarga el modelo local **IBM Granite 3.3** óptimo (`granite3.3:8b` si tienes ≥8 GB de RAM o `granite3.3:2b` si tienes menos).
-   - Inicia FastAPI y Astro, y abre automáticamente tu navegador en `http://localhost:3000` con el motor local listo para redactar, extraer y reversionar artículos sin conexión.
+En Windows, haz doble clic en **`ejecutar_local.bat`**. Si Python 3.10+ falta, intenta instalar Python 3.12 mediante winget; después prepara el entorno virtual y ejecuta el editor Python. El bootstrap instala Ollama si hace falta y descarga **IBM Granite 3.3 2B**. En Linux/macOS, `ejecutar_local.sh` usa el gestor de paquetes disponible para instalar Python si falta y requiere autorización del sistema cuando sea necesaria.
 
-Este archivo `.bat` único consolida todo el proceso en un solo paso desatendido.
+### Modo air-gapped en Windows
+
+`ejecutar_air_gapped.bat` no instala ni descarga nada. Antes de desconectar el equipo, prepara Python, BeeAI y verifica que Ollama tenga `granite3.3:2b`. En este modo, el backend bloquea la extracción web y los proveedores externos; usa texto pegado o archivos locales. El modo `--web` sigue requiriendo Node.js y las dependencias de Astro.
+
+Para preparar un wheelhouse fuera de línea en una máquina con el mismo sistema operativo y versión de Python:
+
+```powershell
+python -m pip download -r requirements.txt -d wheelhouse
+python -m pip install --no-index --find-links=wheelhouse -r requirements.txt
+```
+
+Instala también las dependencias de `frontend/` solo si necesitas la interfaz Astro.
 
 Si usarás un proveedor local en Linux o macOS, instala y arranca Ollama, y asegúrate de que el modelo seleccionado esté disponible allí. Para configurar modelos cloud, consulta [Elegir un motor de IA](#elegir-un-motor-de-ia).
 
@@ -120,12 +122,13 @@ Si usarás un proveedor local en Linux o macOS, instala y arranca Ollama, y aseg
 python run.py
 ```
 
-La interfaz web local se abre en `http://127.0.0.1:3000`; FastAPI escucha en `http://127.0.0.1:8000`. Las opciones de línea de comandos incluyen:
+El comando predeterminado inicia la interfaz Python Textual. Para iniciar la interfaz web Astro, ejecuta `python run.py --web`; FastAPI escucha en `http://127.0.0.1:8000` y Astro en `http://127.0.0.1:3000`. Las opciones incluyen:
 
 | Comando | Uso |
 |---|---|
 | `python run.py --cli` | Generador interactivo en terminal |
-| `python run.py --tui` | Interfaz TUI |
+| `python run.py --tui` | Interfaz editorial Python Textual |
+| `python run.py --web` | Interfaz Astro opcional junto a FastAPI |
 | `python run.py --file ruta\fuente.md` | Inicia el modo CLI con un archivo |
 | `python run.py --port 8001` | Cambia el puerto de FastAPI |
 | `python run.py --studio-port 3001` | Cambia el puerto de Astro |
@@ -148,8 +151,11 @@ Configura Ollama y un modelo IBM Granite accesible desde el proceso FastAPI:
 |---|---|
 | `OLLAMA_BASE_URL` | URL base de Ollama accesible desde FastAPI |
 | `GRANITE_MODEL` | Modelo IBM Granite usado por la generación |
+| `JULLEDITOR_AIR_GAPPED` | Cuando es `1`, bloquea URLs externas y proveedores de IA no locales |
 
-El Studio ofrece `granite3.3:8b` y `granite3.3:2b`; el modelo debe estar instalado en Ollama. Si FastAPI está en otro host o contenedor, `localhost` apunta a ese host/contenedor, no al equipo del navegador. La importación de URLs sí requiere conectividad; los documentos locales y el modelo no.
+BeeAI Framework ofrece una interfaz de Python hacia Ollama, sin añadir un modelo cloud. El Studio ofrece `granite3.3:2b` como opción predeterminada y `granite3.3:8b` como alternativa de mayor consumo; el modelo seleccionado debe estar instalado en Ollama. Se elige 2B para reescritura en español por su menor tamaño y porque IBM declara soporte para español, no como garantía de calidad jurídica: revisa las citas y afirmaciones del borrador. Phi-4-mini (3,8B) no se fija como predeterminado porque demanda más recursos y el Studio actual está configurado para Granite. Si FastAPI está en otro host o contenedor, `localhost` apunta a ese host/contenedor, no al equipo del navegador. La importación de URLs requiere conectividad; los documentos locales y el modelo no.
+
+Referencias del modelo: [IBM Granite 3.3 2B](https://huggingface.co/ibm-granite/granite-3.3-2b-instruct) · [tamaño y variantes de Ollama](https://ollama.com/library/granite3.3).
 
 ## Despliegues
 
@@ -203,11 +209,11 @@ Antes de exponer el servicio, configura TLS y reglas de red en la VM y restringe
 
 ### Extracción y Parseo de Artículos Externos
 
-El Studio incorpora un extractor y limpiador de fuentes web (`/backend-api/api/scrape`):
+El Studio incorpora un extractor y limpiador de fuentes web (`/backend-api/api/scrape`), disponible cuando el equipo puede acceder a la URL:
 - Pega cualquier URL de blog o noticia técnica/jurídica en el campo **URL de artículo de otro blog**.
 - Haz clic en **Extraer y Parsear Artículo**.
 - El sistema extrae automáticamente el contenido limpio, preserva el título y metadatos, y lo vuelca al campo de texto fuente con atribución de autor y copyright.
-- Desde allí, el motor local **IBM Granite 3.3** puede sintetizarlo, reversionarlo o enriquecerlo con el marco jurídico venezolano.
+- Desde allí, BeeAI Framework y el modelo local **IBM Granite 3.3** pueden sintetizarlo, reversionarlo o enriquecerlo con el marco jurídico venezolano.
 
 ## Exportar, publicar e imprimir
 
@@ -245,7 +251,7 @@ El enfoque jurídico principal es Venezuela. La cobertura depende de las fuentes
 
 <details>
 <summary><strong>¿Se puede trabajar sin conexión?</strong></summary>
-Con Python, Node.js, Ollama, las dependencias y el modelo ya instalados, se puede redactar con fuentes locales sin enviar el prompt a proveedores externos. La instalación inicial, la descarga del modelo y la extracción desde URLs requieren conexión; Astro también necesita FastAPI.
+Con Python, Ollama, BeeAI, las dependencias y el modelo ya instalados, se puede redactar con fuentes locales sin enviar el prompt a proveedores externos. Node.js solo se necesita para la interfaz Astro opcional. `ejecutar_air_gapped.bat` bloquea la extracción desde URLs; la instalación inicial, la preparación del modelo y la importación web antes del modo aislado requieren conexión.
 </details>
 
 <details>
@@ -303,13 +309,16 @@ Las pruebas de proveedor usan mocks; no requieren credenciales reales ni llamada
 |---|---|
 | `backend/app.py` | FastAPI, endpoint principal de generación, publicación y healthcheck |
 | `backend/studio_ai.py` | Acciones y chat del Studio |
-| `backend/providers.py` | Adaptadores server-side; Studio y Writer del MVP limitan las solicitudes a Ollama local |
+| `backend/providers.py` | Adaptadores server-side; BeeAI gestiona el acceso de Studio y Writer a Ollama local |
+| `backend/offline_mode.py` | Modo air-gapped compartido por FastAPI y los adaptadores |
 | `backend/` | Otros módulos de generación, corpus/RAG, validaciones y exportación |
 | `frontend/src/pages/` | Studio, páginas de artículos publicados y proxy `/backend-api/` |
 | `frontend/src/content/blog/` | Colección de artículos Astro |
 | `Informacion_docling_rag/` | Fuentes jurídicas y técnicas locales |
 | `tests/` | Pruebas Python |
 | `ejecutar_local.bat` | Lanzador y auto-instalador 100% desatendido para Windows |
+| `ejecutar_local.sh` | Lanzador Python para Linux/macOS; instala Python vía el gestor del sistema si falta |
+| `ejecutar_air_gapped.bat` | Lanzador sin descargas, con URL y proveedores externos bloqueados |
 | `docker/` | Dockerfile, Compose y configuración de Nginx |
 | `deploy/oracle/` | Unidad systemd para iniciar Docker Compose en una VM Linux de Oracle Cloud |
 | `requirements.txt` | Dependencias Python para desarrollo local |

@@ -482,7 +482,7 @@ def prompt_editorial_config(parsed_doc: dict[str, Any], is_tsj: bool) -> dict[st
     print("⚙️ PASO 6/6: PARÁMETROS TÉCNICOS DE INFERENCIA (Ajustes Avanzados de index.html)")
     print("-----------------------------------------------------------------------------------")
     print("  * Temperatura: 0.0 (ajuste conservador; no garantiza exactitud factual) [*]")
-    print(f"  * Modelo:      {DEFAULT_MODEL} (granite3.3:8b Recomendado 16GB) [*]")
+    print(f"  * Modelo:      {DEFAULT_MODEL} (Granite 3.3 2B · perfil ligero recomendado) [*]")
     print("  * Extensión:   1000 palabras (Pilar SEO 2026 · Recomendado) [*]")
     print("-----------------------------------------------------------------------------------")
     adv = input("¿Deseas personalizar estos parámetros técnicos? [s/N]: ").strip().lower()
@@ -501,10 +501,10 @@ def prompt_editorial_config(parsed_doc: dict[str, Any], is_tsj: bool) -> dict[st
         except ValueError:
             selected_temp = 0.0
 
-        # select modelSelect: granite3.3:8b | granite3.3:2b
-        model_input = input(f"Modelo Ollama [1] {DEFAULT_MODEL} (8b Rec.) [2] granite3.3:2b (Rápido CPU) (Enter para 1): ").strip()
+        # select modelSelect: granite3.3:2b | granite3.3:8b
+        model_input = input(f"Modelo Ollama [1] {DEFAULT_MODEL} (2B ligero) [2] granite3.3:8b (más recursos) (Enter para 1): ").strip()
         if model_input == "2":
-            selected_model = "granite3.3:2b"
+            selected_model = "granite3.3:8b"
 
         # select wordCountTarget: 600 Corto | 1000 Pilar SEO | 1500 Largo | 2000 Pilar Extenso
         words_input = input("Extensión [1]~600 Corto [2]~1000 PilarSEO[*] [3]~1500 Largo [4]~2000 Extenso (Enter para 2): ").strip() or "2"

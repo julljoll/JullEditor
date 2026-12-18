@@ -12,14 +12,29 @@ class TestAnalyzeComputer:
         for key in ("os", "arch", "cpu_count", "ram_gb", "tier", "recommended_model"):
             assert key in p
 
-    def test_model_follows_ram(self):
+    def test_model_uses_lightweight_default_even_on_high_ram(self):
         with mock.patch("backend.bootstrap.detect_system_resources",
                         return_value={"os": "Windows", "arch": "AMD64", "cpu_count": 8,
                                       "ram_gb": 16.0, "tier": "high",
-                                      "recommended_model": "granite3.3:8b",
+                                      "recommended_model": "granite3.3:2b",
                                       "recommended_ctx": 8192, "recommended_threads": 8}):
             p = b.analyze_computer()
-        assert p["recommended_model"] == "granite3.3:8b"
+        assert p["recommended_model"] == "granite3.3:2b"
+
+
+class TestLocalRuntimeConfiguration:
+    def test_sets_resource_defaults_without_overwriting_user_values(self, monkeypatch):
+        monkeypatch.delenv("OLLAMA_NUM_PARALLEL", raising=False)
+        monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+        monkeypatch.delenv("OLLAMA_CONTEXT_LENGTH", raising=False)
+        monkeypatch.delenv("NUM_THREAD", raising=False)
+        monkeypatch.setenv("NUM_CTX", "2048")
+        b.configure_local_runtime({"recommended_ctx": 4096, "recommended_threads": 6})
+        assert b.os.environ["OLLAMA_NUM_PARALLEL"] == "1"
+        assert b.os.environ["OLLAMA_BASE_URL"] == "http://127.0.0.1:11434"
+        assert b.os.environ["OLLAMA_CONTEXT_LENGTH"] == "4096"
+        assert b.os.environ["NUM_CTX"] == "2048"
+        assert b.os.environ["NUM_THREAD"] == "6"
 
 
 class TestRequirementsParser:
@@ -81,6 +96,18 @@ class TestDownloadGranite:
              mock.patch.object(b.subprocess, "run") as mrun:
             assert b.download_granite_model("granite3.3:8b", base_url="http://x") is True
             mrun.assert_not_called()
+
+    def test_does_not_treat_different_tag_as_recommended_model(self):
+        with mock.patch.object(b, "installed_ollama_models",
+                               return_value=["granite3.3:8b"]), \
+             mock.patch.object(b.subprocess, "run",
+                               return_value=type("R", (), {"returncode": 0})()) as mrun:
+            assert b.download_granite_model("granite3.3:2b") is True
+            mrun.assert_called_once_with(
+                ["ollama", "pull", "granite3.3:2b"],
+                creationflags=b._creation_flags(),
+                timeout=3600,
+            )
 
     def test_pulls_recommended_model(self):
         with mock.patch.object(b, "installed_ollama_models", return_value=[]), \

@@ -40,6 +40,25 @@ def test_scrape_ssrf_rejection():
     assert response.status_code == 400
     assert "SSRF" in response.json().get("detail", "") or "seguridad" in response.json().get("detail", "")
 
+
+def test_scrape_is_blocked_in_air_gapped_mode(monkeypatch):
+    import backend.app as app_module
+
+    monkeypatch.setenv("JULLEDITOR_AIR_GAPPED", "true")
+    called = False
+
+    async def unexpected_fetch(_url):
+        nonlocal called
+        called = True
+        raise AssertionError("No debe intentarse una conexión de red.")
+
+    monkeypatch.setattr(app_module, "extract_article_from_url", unexpected_fetch)
+    response = client.post("/api/scrape", json={"url": "https://example.com/article"})
+
+    assert response.status_code == 503
+    assert "air-gapped" in response.json()["detail"]
+    assert called is False
+
 def test_seo_audit_endpoint():
     markdown = """# Título del Artículo Optimizado para Ciberseguridad
 

@@ -1,6 +1,6 @@
 """
-Servidor Backend FastAPI para el Creador de Artículos de Blog con IBM Granite.
-Integra Ollama local optimizado para CPU, Scraper de URLs con protección SSRF,
+Servidor Backend FastAPI para el Creador de Artículos de Blog con BeeAI Framework.
+Integra Ollama local para Studio y Writer, Scraper de URLs con protección SSRF,
 Generador de Imágenes de Cabecera 16:9, Gestor RAG Local con caché,
 Validador SEO Backend, Concurrencia controlada y Streaming SSE.
 """
@@ -25,9 +25,11 @@ from backend.image_generator import generate_header_image
 from backend.legal_profiles import resolve_jurisdiction
 from backend.legal_validator import audit_legal_quality
 from backend.logger_config import get_logger
+from backend.offline_mode import is_air_gapped
 from backend.prompts import build_generation_prompt, build_sentencia_tsj_prompt
 from backend.exporters.astro_exporter import export_as_astro_md, slugify_astro
 from backend.astro_publisher import get_publication_status, publish_article
+from backend.providers import ProviderConfigurationError, validate_local_endpoint
 from backend.rag_manager import (
     ASTRO_READY_DIR,
     get_article_content,
@@ -57,10 +59,9 @@ logger = get_logger("app")
 load_dotenv()
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-# Modelo por defecto para la creación de artículos: Microsoft Phi-4-mini (3.8B,
-# cuantización Q4_K_M de fábrica ≈ 2.5–3 GB). Ajustable vía env GRANITE_MODEL.
-DEFAULT_GRANITE_MODEL = os.getenv("GRANITE_MODEL", "granite3.3:8b")
-FAST_MODEL = os.getenv("FAST_MODEL", "granite3.3:8b")
+# Granite 3.3 2B es el perfil ligero predeterminado; GRANITE_MODEL permite cambiarlo.
+DEFAULT_GRANITE_MODEL = os.getenv("GRANITE_MODEL", "granite3.3:2b")
+FAST_MODEL = os.getenv("FAST_MODEL", "granite3.3:2b")
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096"))
 NUM_CTX = int(os.getenv("NUM_CTX", "8192"))
 KEEP_ALIVE = os.getenv("KEEP_ALIVE", "30m")
@@ -249,7 +250,7 @@ class SaveArticleRequest(BaseModel):
     source_text: str | None = Field(default=None, max_length=120000)
     source_title: str | None = Field(default=None, max_length=300)
     theme: str | None = Field("cybersecurity", max_length=50)
-    model: str | None = Field("phi4-mini-jull", max_length=100)
+    model: str | None = Field(DEFAULT_GRANITE_MODEL, max_length=100)
     tone: str | None = Field("conversational", max_length=50)
     source_url: str | None = Field("", max_length=2048)
     jurisdiction: str | None = Field("auto", max_length=50)
@@ -434,6 +435,11 @@ async def seo_audit_endpoint(req: SeoAuditRequest):
 @app.post("/api/scrape")
 async def scrape_url_endpoint(req: ScrapeRequest):
     """Extrae y limpia el contenido textual de una URL externa con validación anti-SSRF."""
+    if is_air_gapped():
+        raise HTTPException(
+            status_code=503,
+            detail="Modo air-gapped: la extracción de URLs está bloqueada. Pega el texto o carga un archivo local.",
+        )
     target_url = (req.url or "").strip()
     if not target_url:
         raise HTTPException(status_code=400, detail="Por favor proporciona una URL válida.")
@@ -866,6 +872,10 @@ async def generate_article_stream(req: GenerateRequest, request: Request):
     selected_model = req.model or DEFAULT_GRANITE_MODEL
     selected_temp = req.temperature if req.temperature is not None else THEME_TEMPERATURES.get(req.theme, DEFAULT_TEMPERATURE)
     selected_jurisdiction = req.jurisdiction or DEFAULT_JURISDICTION
+    try:
+        validate_local_endpoint(OLLAMA_BASE_URL)
+    except ProviderConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     # 1. Determinar jurisdicción efectiva y recuperar RAG offline si aplica
     eff_jurisdiction = resolve_jurisdiction(

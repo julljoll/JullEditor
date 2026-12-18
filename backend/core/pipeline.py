@@ -21,7 +21,7 @@ class EditorialPipeline:
     def __init__(
         self,
         ollama_url: str = "http://127.0.0.1:11434",
-        model: str = "granite3.3:8b",
+        model: str = "granite3.3:2b",
     ):
         self.analyst = AnalystAgent()
         self.researcher = ResearcherAgent()

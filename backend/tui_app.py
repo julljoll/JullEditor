@@ -11,12 +11,10 @@ Uso:
     python run.py --tui          (o ejecutar_local.bat)
 """
 
-import json
 import sys
 from pathlib import Path
 from typing import Any, ClassVar
 
-import httpx
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.reactive import reactive
@@ -42,6 +40,7 @@ from backend.cli_generator import (
 from backend.docling_parser import parse_docling_markdown
 from backend.legal_validator import audit_legal_quality
 from backend.prompts import build_generation_prompt, build_sentencia_tsj_prompt
+from backend.providers import OllamaProvider, ProviderError, get_provider
 from backend.rag_manager import retrieve_legal_context, save_final_article
 from backend.sentencia_extractor import extract_sentencia_metadata, is_sentencia_text
 from backend.seo_validator import audit_article_seo
@@ -274,8 +273,9 @@ class JullEditorTUI(App):
                     top_k=3,
                     jurisdiction="ve",
                 )
-            except Exception:
-                rag_context = ""
+            except Exception as exc:
+                log.write(f"[red]✘ No se pudo recuperar el contexto jurídico: {exc}[/red]")
+                return
 
         custom_instr = cfg.get("custom_instructions", "")
         if is_tsj or cfg["theme"] == "sentencia_tsj" or cfg["tone"] == "analista_tsj_revista":
@@ -308,7 +308,7 @@ class JullEditorTUI(App):
         btn.label = "⏳ Redactando…"
         log.write("[bold magenta]═══ REDACCIÓN EDITORIAL EN TIEMPO REAL (IBM GRANITE 3.3) ═══[/bold magenta]")
 
-        generated = await self._stream_inference(prompt, cfg, log)
+        generated = await self._run_inference(prompt, cfg, log)
 
         btn.disabled = False
         btn.label = "⚡ Generar Artículo"
@@ -334,57 +334,52 @@ class JullEditorTUI(App):
                 generated, jurisdiction="ve" if cfg["jurisdiction"] != "international" else "auto"
             )
             combined = round(seo_report.get("score", 0) * 0.6 + legal_report.get("score", 0) * 0.4)
-        except Exception:
-            seo_report = legal_report = {"score": 0}
-            combined = 0
+        except Exception as exc:
+            log.write(f"[red]✘ No se pudo completar la auditoría SEO/legal: {exc}[/red]")
+            seo_report = legal_report = None
+            combined = None
 
         log.write("[bold magenta]══════════════════════════════════════════════[/bold magenta]")
-        log.write(f"📊 [bold]Auditoría:[/bold] Global {combined}/100 · SEO {seo_report.get('score', 0)}/100 · "
-                  f"Jurídico {legal_report.get('score', 0)}/100 · {len(generated.split())} palabras")
+        if seo_report is not None and legal_report is not None and combined is not None:
+            log.write(f"📊 [bold]Auditoría:[/bold] Global {combined}/100 · SEO {seo_report.get('score', 0)}/100 · "
+                      f"Jurídico {legal_report.get('score', 0)}/100 · {len(generated.split())} palabras")
         if save_res.get("status") == "success":
             log.write(f"[green]✔ Artículo guardado:[/green] {save_res.get('path')}")
+        else:
+            log.write(f"[red]✘ No se pudo guardar el artículo: {save_res.get('error', 'error desconocido')}[/red]")
 
-    async def _stream_inference(self, prompt: str, cfg: dict[str, Any], log: RichLog) -> str:
-        payload = {
-            "model": cfg["model"],
-            "prompt": prompt,
-            "stream": True,
-            "options": {
-                "temperature": cfg["temperature"],
-                **INFER_PAYLOAD_OPTIONS,
-            },
-        }
-        chunks: list = []
-        buf = ""
-        timeout_cfg = httpx.Timeout(timeout=600.0, connect=15.0, read=300.0, write=30.0)
+    async def _run_inference(self, prompt: str, cfg: dict[str, Any], log: RichLog) -> str:
         try:
-            async with httpx.AsyncClient(timeout=timeout_cfg) as client, client.stream(
-                "POST", f"{OLLAMA_BASE_URL}/api/generate", json=payload
-            ) as response:
-                if response.status_code != 200:
-                    log.write(f"[red]✘ Ollama HTTP {response.status_code}[/red]")
-                    return ""
-                async for line in response.aiter_lines():
-                    if not line:
-                        continue
-                    try:
-                        data = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    tok = data.get("response", "")
-                    if tok:
-                        chunks.append(tok)
-                        buf += tok
-                        while "\n" in buf:
-                            out, buf = buf.split("\n", 1)
-                            log.write(out)
-                    if data.get("done", False):
-                        break
-        except httpx.HTTPError as exc:
-            log.write(f"[red]✘ Error de conexión con Ollama: {exc}[/red]")
-        if buf:
-            log.write(buf)
-        return "".join(chunks)
+            provider = get_provider(
+                "local",
+                local_endpoint=OLLAMA_BASE_URL,
+                local_model=cfg["model"],
+            )
+            if not isinstance(provider, OllamaProvider):
+                raise ProviderError("La interfaz Python solo permite generación local con BeeAI/Ollama.")
+
+            buffer = ""
+
+            def show_chunk(chunk: str) -> None:
+                nonlocal buffer
+                buffer += chunk
+                while "\n" in buffer:
+                    line, buffer = buffer.split("\n", 1)
+                    log.write(line)
+
+            result = await provider.stream(
+                [{"role": "user", "content": prompt}],
+                system_instruction="",
+                temperature=cfg["temperature"],
+                max_tokens=INFER_PAYLOAD_OPTIONS["num_predict"],
+                on_chunk=show_chunk,
+            )
+        except ProviderError as exc:
+            log.write(f"[red]✘ {exc}[/red]")
+            return ""
+        if buffer:
+            log.write(buffer)
+        return result.text
 
 
 def main(argv: list | None = None) -> int:

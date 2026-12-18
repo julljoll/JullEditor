@@ -8,6 +8,14 @@ from backend.app import app
 client = TestClient(app)
 
 
+def test_studio_requests_default_to_light_granite():
+    action = studio_ai.StudioActionRequest(title="Título de prueba", author="Autora")
+    chat = studio_ai.StudioChatRequest()
+
+    assert action.model == "granite3.3:2b"
+    assert chat.model == "granite3.3:2b"
+
+
 def test_studio_template_does_not_render_or_persist_provider_keys():
     component = Path(__file__).parents[1] / "frontend" / "src" / "components" / "Studio.astro"
     source = component.read_text(encoding="utf-8")
@@ -22,6 +30,7 @@ def test_studio_template_does_not_render_or_persist_provider_keys():
 def test_ai_status_uses_backend_configured_ollama_endpoint(monkeypatch):
     endpoint = "http://ollama.internal:11434"
     monkeypatch.setenv("OLLAMA_BASE_URL", endpoint)
+    monkeypatch.delenv("JULLEDITOR_AIR_GAPPED", raising=False)
 
     async def fake_status(endpoint):
         return {"connected": True, "models": ["phi3"], "message": endpoint}
@@ -35,6 +44,9 @@ def test_ai_status_uses_backend_configured_ollama_endpoint(monkeypatch):
         "connected": True,
         "models": ["phi3"],
         "message": endpoint,
+        "engine": "BeeAI Framework",
+        "provider": "Ollama local",
+        "air_gapped": False,
     }
 
 
@@ -70,7 +82,7 @@ def test_ai_chat_uses_only_local_granite(monkeypatch):
     assert response.json() == {
         "success": True,
         "message": "Respuesta editorial",
-        "provider": "local",
+        "provider": "beeai",
         "model": "granite3.3:2b",
     }
 
@@ -82,26 +94,25 @@ def test_ai_chat_rejects_empty_requests():
 
 
 def test_ai_action_preserves_editorial_options_and_uses_granite(monkeypatch):
-    async def fake_generate(prompt, system_instruction, provider, temperature, max_tokens, local_model):
+    async def fake_generate(prompt, system_instruction, temperature, max_tokens, local_model):
         assert "Categoría: Derecho Digital & LegalTech" in prompt
         assert "Modo editorial: classic" in prompt
         assert "Extensión orientativa: alrededor de 1500 palabras" in prompt
         assert "Título original: Fuente de prueba" in prompt
         assert "Devuelve exactamente un objeto JSON" in system_instruction
-        assert provider == "local"
         assert temperature == 0.25
-        assert max_tokens == 8000
+        assert max_tokens == 4096
         assert local_model == "granite3.3:2b"
         return {
             "text": (
                 '{"description":"Descripción generada","tags":["legaltech"],'
                 '"body":"## Análisis\\n\\nContenido del artículo"}'
             ),
-            "providerUsed": "local",
+            "providerUsed": "beeai",
             "modelName": "granite3.3:2b",
         }
 
-    monkeypatch.setattr(studio_ai, "_generate_with_provider", fake_generate)
+    monkeypatch.setattr(studio_ai, "_generate_with_beeai", fake_generate)
     monkeypatch.setattr(studio_ai, "retrieve_legal_context", lambda **kwargs: "")
     response = client.post(
         "/api/ai-action",
@@ -136,7 +147,7 @@ def test_ai_action_preserves_editorial_options_and_uses_granite(monkeypatch):
     assert data["content"].rstrip().endswith("Contenido del artículo")
     assert data["words"] > 0
     assert data["readingTime"] == 1
-    assert data["provider"] == "local"
+    assert data["provider"] == "beeai"
     assert data["model"] == "granite3.3:2b"
     assert data["editorialMode"] == "classic"
     assert data["jurisdiction"] == "intl"
@@ -173,14 +184,31 @@ def test_ai_action_rejects_non_generation_actions():
     assert response.status_code == 422
 
 
+def test_ai_action_requires_local_source_for_url_in_air_gapped_mode(monkeypatch):
+    monkeypatch.setenv("JULLEDITOR_AIR_GAPPED", "1")
+    response = client.post(
+        "/api/ai-action",
+        json={
+            "source_url": "https://example.com/article",
+            "title": "Artículo de prueba suficientemente descriptivo",
+            "author": "Autora",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "pega el texto fuente" in response.json()["error"].lower()
+
+
 def test_studio_template_renders_url_scraper_and_bat_guide():
     component = Path(__file__).parents[1] / "frontend" / "src" / "components" / "Studio.astro"
     source = component.read_text(encoding="utf-8")
 
     assert "source-url-input" in source
     assert "btn-scrape-url" in source
-    assert "ejecutar_local.bat" in source
+    assert "ejecutar_air_gapped.bat" in source
     assert "IBM Granite 3.3" in source
+    assert "BeeAI Framework" in source
+    assert "requiere Internet" in source
     assert "MarkdownWorkspace" in source
     assert "/backend-api/api/ai-action" in source
     assert "provider: 'local'" in source
@@ -192,6 +220,7 @@ def test_writer_uses_reusable_sanitized_markdown_workspace():
     workspace = (root / "components" / "MarkdownWorkspace.astro").read_text(encoding="utf-8")
 
     assert "MarkdownWorkspace" in writer
+    assert "BeeAI Framework" in writer
     assert "/backend-api/api/ai-chat" in writer
     assert "marked.parse" in workspace
     assert "DOMPurify.sanitize" in workspace
@@ -200,15 +229,15 @@ def test_writer_uses_reusable_sanitized_markdown_workspace():
 def test_ai_action_accepts_source_url_and_includes_it_in_prompt(monkeypatch):
     captured_prompt = []
 
-    async def fake_generate(prompt, system_instruction, provider, temperature, max_tokens, local_model):
+    async def fake_generate(prompt, system_instruction, temperature, max_tokens, local_model):
         captured_prompt.append(prompt)
         return {
             "text": '{"description":"Desc","tags":["tsj"],"body":"## Cuerpo\\n\\nContenido"}',
-            "providerUsed": "local",
+            "providerUsed": "beeai",
             "modelName": "granite3.3:8b",
         }
 
-    monkeypatch.setattr(studio_ai, "_generate_with_provider", fake_generate)
+    monkeypatch.setattr(studio_ai, "_generate_with_beeai", fake_generate)
     response = client.post(
         "/api/ai-action",
         json={

@@ -59,9 +59,7 @@ def test_system_profiler_logic():
     assert info["cpu_count"] > 0
     assert isinstance(info["ram_gb"], (int, float))
     assert info["tier"] in ("high", "balanced", "light")
-    # El modelo recomendado lo define system_profiler (fuente única); se valida
-    # que sea un nombre de modelo no vacío en lugar de hardcodear la marca.
-    assert isinstance(info["recommended_model"], str) and info["recommended_model"].strip()
+    assert info["recommended_model"] == "granite3.3:2b"
 
 def test_extract_sentencia_clean_contract():
     """Valida endpoint /api/extract-sentencia con un texto mínimo representativo."""

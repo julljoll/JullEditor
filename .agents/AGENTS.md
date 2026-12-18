@@ -1,22 +1,22 @@
 # Reglas Globales de Redacción Editorial y LegalTech (Modo Offline-First)
 
-Este espacio de trabajo está diseñado para operar como una estación pericial de redacción de artículos de blog técnicos, jurídicos y de ciberseguridad, optimizado para funcionar **100% de manera local y offline** utilizando el modelo local **IBM Granite 3.3** a través de **Ollama**.
+Este espacio de trabajo está diseñado para operar como una estación editorial de artículos técnicos, jurídicos y de ciberseguridad. Studio y Writer usan **BeeAI Framework** con **IBM Granite 3.3** servido por Ollama local; la generación no requiere un proveedor de IA en la nube.
 
 ## 1. Principio Fundamental de Entrada (Archivos Docling .MD / Texto Pegado > URLs)
 
 1. **Prioridad Absoluta a Docling .MD y Texto Pegado**:
    - En entornos locales o sin conexión a internet, la entrada principal para crear un artículo debe ser **cargar directamente el archivo `.md` estructurado desde Docling** o **pegar el texto/notas** en el campo fuente.
    - La ingesta de archivos Markdown de Docling permite extraer títulos limpios, estructurar secciones y clasificar temáticas sin fricción y con **0ms de latencia de red**.
-   - **No depender del scraper web** cuando se trabaje offline o cuando el usuario ya disponga del material base.
-   - Si se incluye una URL, se debe tratar principalmente como un **metadato de atribución y derechos de autor (`source_url`)**, no como una dependencia operativa obligatoria.
+   - La extracción de una URL externa requiere conexión. En modo air-gapped, la URL solo se conserva como **metadato de atribución (`source_url`)**: el usuario debe pegar el texto o cargar el archivo local.
 
-2. **Cero Alucinación e Invención de Datos**:
+2. **Fidelidad a las Fuentes**:
    - Reinterpretar el texto con vocabulario editorial propio en español técnico pero **preservando invariablemente la veracidad, cifras, citas y conclusiones del artículo original**.
-   - No inventar estadísticas ni nombres no presentes en la fuente.
+   - No inventar estadísticas ni nombres no presentes en la fuente. La IA puede equivocarse; las citas y afirmaciones se verifican antes de publicar.
 
 ## 2. Parámetros de Inferencia y Rendimiento Local (CPU/GPU)
 
-1. **Modelo Predeterminado**: `granite3.3:8b` (o `granite3.3:2b` para equipos con recursos ajustados).
+1. **Orquestación y modelo predeterminado**: BeeAI Framework conecta Studio y Writer con Ollama local. `granite3.3:2b` prioriza un menor consumo de memoria y es el modelo predeterminado; `granite3.3:8b` queda como alternativa manual para equipos con recursos holgados.
+   - El inicio predeterminado es la interfaz Python Textual (`python run.py`); usa BeeAI Framework para la inferencia local. BeeAI Framework no incorpora una interfaz editorial lista para usuario final. Astro Studio/Writer se conserva como ruta web opcional (`python run.py --web`).
 2. **Context Window & Tokens**: Mantener `num_predict` entre 3000 y 4096 tokens para asegurar respuestas completas sin saturar la memoria RAM.
 3. **Temperatura**: Usar `0.7` para redacción equilibrada o `0.3-0.5` para síntesis legal y técnica estricta.
 

@@ -16,7 +16,7 @@ from backend.prompts import build_generation_prompt, build_sentencia_tsj_prompt
 class WriterAgent:
     """Redacta el artículo siguiendo estrictamente el dossier de investigación."""
 
-    def __init__(self, ollama_url: str = "http://127.0.0.1:11434", model: str = "granite3.3:8b"):
+    def __init__(self, ollama_url: str = "http://127.0.0.1:11434", model: str = "granite3.3:2b"):
         self.ollama_url = ollama_url.rstrip("/")
         self.model = model
 

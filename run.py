@@ -7,7 +7,8 @@ descarga del modelo IBM Granite acorde al hardware detectado; además de
 control del ciclo de vida de Ollama, gestión de puertos y pruebas.
 
 Uso:
-  python run.py              # Auto-arranque + servidor web FastAPI + navegador
+  python run.py              # Auto-arranque + interfaz Python Textual
+  python run.py --web        # Auto-arranque + Astro y FastAPI
   python run.py --test       # Ejecuta la suite de pruebas completa con pytest
   python run.py --cli        # Auto-arranque + generador interactivo por terminal (TSJ)
   python run.py --tui        # Auto-arranque + Interfaz TUI Textual canónica
@@ -53,7 +54,7 @@ DEFAULT_PORT = 8000
 DEFAULT_STUDIO_PORT = 3000
 FRONTEND_DIR = WORKSPACE_ROOT / "frontend"
 ASTRO_DIR = FRONTEND_DIR if (FRONTEND_DIR / "astro.config.mjs").is_file() else WORKSPACE_ROOT / "blog"
-DEFAULT_MODEL = os.getenv("GRANITE_MODEL", "granite3.3:8b")
+DEFAULT_MODEL = os.getenv("GRANITE_MODEL", "granite3.3:2b")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 
@@ -97,10 +98,8 @@ def diagnose_hardware():
     from backend.system_profiler import detect_system_resources
     profile = detect_system_resources()
     print(f"[HARDWARE] Hilos CPU: {profile['cpu_count']} | Memoria RAM: {profile['ram_gb']} GB | SO: {profile['os']}")
-    if profile["ram_gb"] < 8.0:
-        print("[RECOMENDACIÓN] RAM < 8GB: Modelo liviano 'granite3.3:2b' sugerido.")
-    else:
-        print("[RECOMENDACIÓN] RAM >= 8GB: Rendimiento óptimo con 'granite3.3:8b'.")
+    print(f"[RECOMENDACIÓN] Perfil ligero para redacción: '{profile['recommended_model']}'.")
+    print("[INFO] Granite 3.3 8B sigue disponible como alternativa manual para equipos con más memoria.")
     print()
     return profile
 
@@ -363,11 +362,12 @@ def run_indexing():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="JullEditor — Orquestador 100% Python")
+    parser = argparse.ArgumentParser(description="JullEditor — interfaz Python y servicios locales")
     parser.add_argument("--test", action="store_true", help="Ejecutar la suite de pruebas unitarias y de integración")
     parser.add_argument("--index", action="store_true", help="(Re)construir el índice vectorial del corpus jurídico")
     parser.add_argument("--cli", action="store_true", help="Ejecutar el generador interactivo por terminal (modo Sentencia TSJ)")
-    parser.add_argument("--tui", action="store_true", help="Interfaz TUI Textual (canónica v3.3+): flujo editorial completo en Python")
+    parser.add_argument("--tui", action="store_true", help="Interfaz editorial Python Textual (predeterminada)")
+    parser.add_argument("--web", action="store_true", help="Iniciar interfaz Astro opcional junto a FastAPI")
     parser.add_argument("--file", type=str, default=None, help="Ruta de un archivo .md para precargar en el CLI o la web")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Puerto TCP de FastAPI (por defecto {DEFAULT_PORT})")
     parser.add_argument("--studio-port", type=int, default=DEFAULT_STUDIO_PORT, help=f"Puerto TCP de Astro (por defecto {DEFAULT_STUDIO_PORT})")
@@ -390,11 +390,13 @@ def main():
         sys.exit(0)
     elif args.tui:
         if bootstrap:
+            ensure_env_file()
             run_bootstrap()
         from backend.tui_app import main as tui_main
         sys.exit(tui_main([args.file] if args.file else []))
     elif args.cli or args.file:
         if bootstrap:
+            ensure_env_file()
             run_bootstrap()
         from backend.cli_generator import main as cli_main
         if args.file:
@@ -402,9 +404,15 @@ def main():
         else:
             sys.argv = [sys.argv[0]]
         sys.exit(cli_main())
-    else:
+    elif args.web:
         run_web(port=args.port, studio_port=args.studio_port, bootstrap=bootstrap,
                 no_browser=args.no_browser, skip_deps=args.skip_deps)
+    else:
+        if bootstrap:
+            ensure_env_file()
+            run_bootstrap()
+        from backend.tui_app import main as tui_main
+        sys.exit(tui_main([args.file] if args.file else []))
 
 
 if __name__ == "__main__":

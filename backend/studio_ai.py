@@ -21,6 +21,7 @@ from backend.providers import (
 from backend.exporters.astro_exporter import slugify_astro
 from backend.astro_publisher import parse_frontmatter, validate_frontmatter
 from backend.legal_profiles import resolve_jurisdiction
+from backend.offline_mode import is_air_gapped
 from backend.rag_manager import retrieve_legal_context
 
 router = APIRouter()
@@ -231,7 +232,7 @@ class StudioChatRequest(BaseModel):
     messages: list[StudioChatMessage] = Field(default_factory=list, max_length=30)
     instruction: str | None = Field(default=None, max_length=3000)
     current_article: str | None = Field(default=None, max_length=120000)
-    model: Literal["granite3.3:8b", "granite3.3:2b"] = "granite3.3:8b"
+    model: Literal["granite3.3:8b", "granite3.3:2b"] = "granite3.3:2b"
     jurisdiction: Literal["auto", "venezuela", "international"] = "auto"
 
 
@@ -251,7 +252,7 @@ class StudioActionRequest(BaseModel):
     tone: str = Field(default="analista_tsj_revista", max_length=80)
     editorial_mode: Literal["magazine", "classic", "astro_editorial"] = "magazine"
     jurisdiction: Literal["auto", "venezuela", "international"] = "auto"
-    model: Literal["granite3.3:8b", "granite3.3:2b"] = "granite3.3:8b"
+    model: Literal["granite3.3:8b", "granite3.3:2b"] = "granite3.3:2b"
     seo_keyword: str | None = Field(default=None, max_length=120)
     target_words: int = Field(default=1000, ge=600, le=2000)
     temperature: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -393,15 +394,14 @@ async def _check_local_phi_status(endpoint: str) -> dict[str, Any]:
         }
 
 
-async def _generate_with_provider(
+async def _generate_with_beeai(
     prompt: str,
     system_instruction: str,
-    provider: str,
     temperature: float,
     max_tokens: int,
     local_model: str | None = None,
 ) -> dict[str, str]:
-    adapter = get_provider(provider, local_model=local_model)
+    adapter = get_provider("local", local_model=local_model)
     result = await adapter.complete(
         [{"role": "user", "content": prompt}],
         system_instruction,
@@ -410,7 +410,7 @@ async def _generate_with_provider(
     )
     return {
         "text": result.text,
-        "providerUsed": result.provider,
+        "providerUsed": "beeai",
         "modelName": result.model,
     }
 
@@ -423,7 +423,13 @@ def _provider_error_response(error: ProviderError) -> JSONResponse:
 @router.get("/api/ai-status")
 async def ai_status():
     endpoint = os.getenv("OLLAMA_BASE_URL", "").strip() or "http://localhost:11434"
-    return await _check_local_phi_status(endpoint)
+    status = await _check_local_phi_status(endpoint)
+    return {
+        **status,
+        "engine": "BeeAI Framework",
+        "provider": "Ollama local",
+        "air_gapped": is_air_gapped(),
+    }
 
 
 @router.post("/api/ai-chat")
@@ -473,7 +479,7 @@ async def ai_chat(req: StudioChatRequest):
     try:
         adapter = get_provider("local", local_model=req.model)
         result = await adapter.complete(messages, system_instruction, 0.2, 3000)
-        return {"success": True, "message": result.text, "provider": result.provider, "model": result.model}
+        return {"success": True, "message": result.text, "provider": "beeai", "model": result.model}
     except ProviderError as exc:
         return _provider_error_response(exc)
     except Exception:
@@ -644,6 +650,11 @@ async def ai_action(req: StudioActionRequest):
     source_text = (req.source_text or "").strip()
     title = req.title.strip()
     author = req.author.strip()
+    if is_air_gapped() and req.source_url and not source_text:
+        return JSONResponse(
+            {"error": "En modo air-gapped, una URL no se descarga. Pega el texto fuente o carga un archivo local."},
+            status_code=400,
+        )
     if not title or not author:
         return JSONResponse(
             {"error": "El título y el nombre real de autoría son obligatorios."},
@@ -698,12 +709,11 @@ async def ai_action(req: StudioActionRequest):
         req.source_section,
     )
     try:
-        result = await _generate_with_provider(
+        result = await _generate_with_beeai(
             prompt,
             ARTICLE_SYSTEM_INSTRUCTION,
-            "local",
             req.temperature,
-            8000,
+            4096,
             req.model,
         )
         response_text = result["text"].strip()

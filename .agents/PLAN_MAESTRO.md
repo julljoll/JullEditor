@@ -4,21 +4,21 @@
 > **Estado:** COMPLETADO AL 100% · EN PRODUCCIÓN (v4.0.0)  
 > **Ubicación Canónica:** `.agents/PLAN_MAESTRO.md` (unificación de todos los planes históricos)  
 > **Repositorio:** `julljoll/JullEditor` (`main`)  
-> **Lanzador Canónico en 1 Clic:** `ejecutar_local.bat` (Windows) / `python run.py` (Linux/macOS)  
-> **Arquitectura:** Offline-First · Python 3.12 (FastAPI) · IBM Granite 3.3 vía Ollama · Astro Framework (`frontend/`) · USWDS Design System
+> **Lanzador Canónico en 1 Clic:** `ejecutar_local.bat` (Windows) / `ejecutar_local.sh` (Linux/macOS)
+> **Interfaz predeterminada:** Python Textual + BeeAI Framework · IBM Granite 3.3 vía Ollama local. Astro Studio/Writer sigue como interfaz web opcional.
 
 ---
 
 ## 1. VISIÓN EJECUTIVA Y PRINCIPIOS RECTORES
 
-JullEditor es una **estación pericial y editorial de redacción de artículos técnicos, jurídicos y de ciberseguridad forense**, concebida para operar **100% en local y offline** utilizando el modelo **IBM Granite 3.3** a través de **Ollama**.
+JullEditor es una **estación editorial de redacción de artículos técnicos, jurídicos y de ciberseguridad forense**. Studio y Writer usan **BeeAI Framework** con **IBM Granite 3.3** servido por Ollama local; la generación no requiere proveedores de IA en la nube. El modo air-gapped bloquea la extracción de URLs externas.
 
 El sistema integra:
 1. **Compilación Editorial Determinista para Astro**: Transforma la salida del modelo de lenguaje en maquetación de periódico de gran tirada (3 columnas responsivas, dropcaps, pull quotes, entradillas y cajas de lección) lista para las Colecciones de Contenido de Astro (`frontend/src/content/blog/`).
-2. **Auto-Arranque y Despliegue en 1 Clic (`ejecutar_local.bat`)**: Unifica en un único script desatendido la comprobación e instalación de Python 3.12, entorno virtual `.venv`, dependencias de `requirements.txt`, motor Ollama, descarga del modelo Granite según la memoria RAM, e inicio simultáneo del backend FastAPI y la interfaz Astro en `http://localhost:3000`.
-3. **Cero Alucinación Normativa (Venezuela Exclusiva)**: Anclaje estricto en el corpus jurídico nacional (`Informacion_docling_rag/`) que incluye la CRBV, Códigos (Civil, Penal, Comercio, Procesal), Leyes Especiales (Delitos Informáticos, Mensajes de Datos y Firmas Electrónicas, Infogobierno), Manual Único de Cadena de Custodia de Evidencias (2017) y jurisprudencia verificada de las Salas del TSJ.
+2. **Auto-Arranque y Despliegue en 1 Clic (`ejecutar_local.bat`, `ejecutar_local.sh`)**: Prepara Python 3.10+, `.venv`, dependencias Python, Ollama y Granite 3.3 2B según el perfil detectado; inicia la interfaz Textual Python. Astro se mantiene opcional para el sitio/editor web y requiere Node.js.
+3. **Fidelidad y revisión normativa (Venezuela exclusiva)**: El corpus jurídico nacional (`Informacion_docling_rag/`) puede aportar contexto sobre CRBV, Códigos, Leyes Especiales, Manual Único de Cadena de Custodia y jurisprudencia del TSJ. La IA puede equivocarse; las citas requieren verificación editorial.
 4. **Sistema de Diseño Oficial USWDS sin Emojis**: Interfaz operativa en Modo Oscuro Estricto (WCAG 2.1 AA/AAA) con iconos SVG nativos de USWDS (`UswdsIcon.astro`), paleta Cyber-Legal de alto contraste y reglas de impresión pericial `@media print` en tamaño oficio.
-5. **Extractor y Parser de Artículos Externos**: Capacidad de pegar enlaces de blogs o noticias para extraer su contenido limpio vía `/backend-api/api/scrape`, reestructurarlo con metadatos de autoría y regenerarlo bajo las directrices editoriales del proyecto.
+5. **Extractor y Parser de Artículos Externos**: Con conectividad, permite extraer el contenido limpio de enlaces vía `/backend-api/api/scrape`. En modo air-gapped, el usuario aporta texto o un archivo local y la URL se conserva solo como metadato de atribución.
 6. **Persistencia Dual Automática (`Articulos Generados/`)**: Todo artículo redactado se guarda simultáneamente en formato `.md` (con Frontmatter YAML canónico) y en `.html` (autónomo, estilizado y con esquemas JSON-LD `TechArticle` y `FAQPage`).
 
 ---
@@ -39,9 +39,10 @@ flowchart TD
         RAG["RAG Manager & Vector Store<br/>(ChromaDB + BM25 sobre Corpus VE)"]
     end
 
-    subgraph INFERENCIA["3. Inferencia Local (Ollama)"]
+    subgraph INFERENCIA["3. Inferencia local (BeeAI + Ollama)"]
+        FRAMEWORK["BeeAI Framework<br/>Backend Python"]
         PROMPT["Prompts Especializados<br/>(IRAC, Anti-Alucinación, 4 Especialidades)"]
-        MODEL["IBM Granite 3.3<br/>(8B si RAM ≥ 8GB / 2B si < 8GB)"]
+        MODEL["IBM Granite 3.3 2B<br/>(predeterminado ligero; 8B opcional)"]
     end
 
     subgraph COMPILADOR["4. Compilador Editorial Determinista"]
@@ -56,6 +57,7 @@ flowchart TD
 
     INGESTA --> PREPROCESO
     PREPROCESO --> INFERENCIA
+    FRAMEWORK --> MODEL
     INFERENCIA --> COMPILADOR
     COMPILADOR --> SALIDA
 ```
@@ -118,23 +120,19 @@ export const collections = { blog };
 
 ---
 
-## 4. LANZADOR UNIFICADO 1-CLIC (`ejecutar_local.bat`)
+## 4. LANZADORES 1-CLIC (`ejecutar_local.bat`, `ejecutar_local.sh`)
 
-Para eliminar contradicciones y dependencias de múltiples archivos, el proyecto cuenta con un único ejecutable en la raíz:
+El proyecto ofrece un lanzador por sistema operativo; ambos llaman al mismo bootstrap Python:
 
-```
-ejecutar_local.bat
-```
+Windows: `ejecutar_local.bat` · Linux/macOS: `ejecutar_local.sh`
 
 ### Secuencia de Ejecución Interna:
-1. **Verificación de Python**: Comprueba `py.exe` o `python.exe` (versión $\ge$ 3.10). Si no existe, ejecuta `winget install Python.Python.3.12 --silent` con fallback automático a la descarga e instalación silenciosa del instalador oficial desde `python.org` con `PrependPath=1`.
-2. **Entorno Virtual y Dependencias**: Crea automáticamente `.venv` si no existe e instala desatendidamente los paquetes requeridos desde `requirements.txt` (`fastapi`, `uvicorn`, `httpx`, `pydantic`, `pyyaml`, `chromadb`, etc.).
-3. **Motor Ollama**: Detecta si Ollama está en `PATH` o en `AppData/Program Files`. Si no está, lo instala vía winget o mediante el instalador oficial silencioso (`OllamaSetup.exe /SILENT /NORESTART`). Comprueba si el daemon responde en `http://localhost:11434`; si no, lanza `start /B ollama serve`.
-4. **Análisis de Hardware y Asignación de Modelo**: Mide la memoria RAM física mediante CIM/WMI de PowerShell:
-   - **$\ge$ 8 GB RAM**: Asigna y descarga `granite3.3:8b`.
-   - **< 8 GB RAM**: Asigna y descarga `granite3.3:2b`.
+1. **Verificación de Python**: Comprueba Python 3.10+. Windows intenta instalar Python 3.12 con winget; Linux/macOS usa el gestor de paquetes disponible y puede requerir autorización del sistema.
+2. **Entorno Virtual y Dependencias**: Crea `.venv` si no existe y el bootstrap instala las dependencias faltantes desde `requirements.txt`.
+3. **Motor Ollama**: Detecta Ollama; si falta, usa el instalador oficial compatible con Windows, Linux o macOS. El servicio local se limita a loopback, nube desactivada por defecto y una inferencia/modelo cargado a la vez.
+4. **Perfil Ligero y Asignación de Modelo**: Descarga `granite3.3:2b` como modelo base de menor consumo; ajusta contexto e hilos según RAM y CPU detectados. `granite3.3:8b` queda como alternativa manual si el usuario prioriza capacidad y dispone de más recursos.
    - Comprueba con `ollama list` si el modelo ya está instalado localmente para evitar descargas redundantes.
-5. **Arranque del Orquestador**: Invoca `.venv\Scripts\python.exe run.py`, levantando FastAPI en el puerto 8000, Astro en el puerto 3000 y abriendo el navegador predeterminado en `http://localhost:3000`.
+5. **Arranque del Orquestador**: Invoca el entorno virtual y abre la interfaz Python Textual. `python run.py --web` conserva el inicio opcional de FastAPI + Astro. Para el modo sin descargas, usa `ejecutar_air_gapped.bat` con BeeAI, Ollama y el modelo ya preparados.
 
 ---
 
@@ -182,7 +180,10 @@ El frontend opera bajo los estándares oficiales del **U.S. Web Design System (U
 | **Fase 4** | Compilador Editorial Astro | Completada | `AstroEditorialCompiler` determinista con 3 columnas, dropcaps, quotes y FAQ USWDS. |
 | **Fase 5** | Frontend Astro & Studio | Completada | Interfaz completa con Studio editor, inventario, vista previa y tokens USWDS. |
 | **Fase 6** | Extractor URL & Persistencia Dual | Completada | Scraping de blogs externos (`/api/scrape`) y guardado dual .md/.html en `Articulos Generados/`. |
-| **Fase 7** | Launcher 1-Clic & Limpieza | Completada | Creación de `ejecutar_local.bat`, eliminación de scripts obsoletos y 149/149 tests verdes. |
+| **Fase 7** | Launcher 1-Clic & Limpieza | Completada | Creación de `ejecutar_local.bat`
+
+# Linux/macOS
+bash ./ejecutar_local.sh, eliminación de scripts obsoletos y 149/149 tests verdes. |
 
 ---
 
