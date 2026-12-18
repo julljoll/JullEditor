@@ -1,8 +1,3 @@
-# NOTE (Plan Astro 2026): los tests del frontend vanilla (HTML/CSS/JS servido por
-# FastAPI, laboratorio Sitejet, WordPress exporter JS e IDs de la UI antigua) fueron
-# retirados junto con esa capa. La interfaz ahora es el Studio Astro (studio/) y el
-# contrato de exportación se prueba en tests/test_astro_publisher.py.
-
 from fastapi.testclient import TestClient
 
 from backend.app import app
@@ -127,9 +122,7 @@ def test_save_generated_article_keeps_source_with_article(monkeypatch):
         return {
             "status": "success",
             "filename": "borrador.md",
-            "astro_filename": "borrador.md",
             "path": "Articulos Generados/borrador.md",
-            "astro_path": "Articulos Generados/astro_ready/borrador.md",
         }
 
     monkeypatch.setattr(backend_app, "save_rag_source", fake_save_source)
@@ -148,23 +141,11 @@ def test_save_generated_article_keeps_source_with_article(monkeypatch):
     assert saved_sources == [("fuente-local.md", "Documento fuente original para conservar.")]
     assert response.json()["source"]["path"] == "Articulos Generados/inputs/fuente.md"
 
-def test_generate_header_image_endpoint():
-    payload = {
-        "title": "Prueba de Banner Cyber-Legal",
-        "theme": "cybersecurity"
-    }
-    response = client.post("/api/generate-header-image", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "success"
-    assert "url" in data
-    assert data["aspect_ratio"] == "16:9"
-
 def test_generate_request_editorial_mode_validation():
     """Verifica que el schema Pydantic de GenerateRequest valide editorial_mode."""
     invalid_payload = {
         "source_text": "Texto suficientemente largo para pasar validación mínima de diez caracteres.",
-        "editorial_mode": "invalid_mode_not_supported"
+        "editorial_mode": "unsupported_mode"
     }
     response = client.post("/api/generate-stream", json=invalid_payload)
     assert response.status_code == 422
@@ -175,15 +156,6 @@ def test_stop_generation_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert data.get("status") == "stopped"
-
-REQUIRED_IDS = [
-    "tabDocling", "tabText", "tabUrl", "sourceTitle", "sourceText", "toneSelect",
-    "wordCountTarget", "editorialMode", "jurisdictionSelect", "modelSelect", "tempSlider",
-    "customInstructions", "btnGenerate", "btnStop", "btnCopySitejet", "btnSitejetKit",
-    "btnCopyWordPress", "btnCopyRawHtml", "btnCopy", "btnDownloadHtml", "btnPrint", "btnClear",
-    "btnToggleColumns", "btnReadingMode", "articleContainer", "articleView",
-    "seoScore", "combinedScoreBadge", "previewTitle", "terminalStatus"
-]
 
 def test_scraper_parse_html_resilience():
     """Verifica que el parser HTML no descomponga contenedores con clases como no-sidebar o has-sidebar."""

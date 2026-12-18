@@ -13,51 +13,31 @@ services:
         limits:
           memory: 12G
 
-  # ── Aplicación JullEditor (Astro + FastAPI) ──────────────────────────────────
+  # ── API Python de JullEditor ─────────────────────────────────────────────────
   app:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    container_name: granite-blog-app
+    container_name: julleditor-app
     ports:
       - "8000:8000"
-      - "3000:3000"
     environment:
       - OLLAMA_BASE_URL=http://ollama:11434
-      - GRANITE_MODEL=granite3.3:8b
+      - GRANITE_MODEL=granite3.3:2b
       - FAST_MODEL=granite3.3:2b
-      - NUM_CTX=8192
-      - KEEP_ALIVE=30m
-      - NUM_THREAD=4
+      - NUM_CTX=4096
+      - KEEP_ALIVE=10m
       - APP_HOST=0.0.0.0
       - APP_PORT=8000
-      - HOST=0.0.0.0
-      - PORT=3000
-      - BACKEND_API_URL=http://127.0.0.1:8000
-      - ASTRO_BASE_URL=http://localhost
-      - CORS_ORIGINS=*
       - LOG_LEVEL=INFO
       - DEFAULT_JURISDICTION=auto
     volumes:
       - "../Articulos Generados:/app/Articulos Generados"
-      - ../frontend/src/content/blog:/app/frontend/src/content/blog
-      - ../RAG:/app/RAG
+      - ../.julleditor_db:/app/.julleditor_db
       - ../logs:/app/logs
       - ../Informacion_docling_rag:/app/Informacion_docling_rag:ro
     depends_on:
       - ollama
-    restart: unless-stopped
-
-  # ── Nginx Reverse Proxy (Streaming SSE sin Buffering) ───────────────────────
-  nginx:
-    image: nginx:alpine
-    container_name: granite-nginx
-    ports:
-      - "80:80"
-    volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - app
     restart: unless-stopped
 
 volumes:

@@ -1,8 +1,7 @@
 """
-Servidor Backend FastAPI para el Creador de Artículos de Blog con BeeAI Framework.
-Integra Ollama local para Studio y Writer, Scraper de URLs con protección SSRF,
-Generador de Imágenes de Cabecera 16:9, Gestor RAG Local con caché,
-Validador SEO Backend, Concurrencia controlada y Streaming SSE.
+API local de JullEditor.
+Integra generación local con Ollama, extracción de fuentes web con protección SSRF,
+gestión RAG, validación editorial y streaming SSE.
 """
 
 import asyncio
@@ -14,24 +13,20 @@ from typing import Any
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from backend.docling_parser import parse_docling_markdown
-from backend.image_generator import generate_header_image
 from backend.legal_profiles import resolve_jurisdiction
 from backend.legal_validator import audit_legal_quality
 from backend.logger_config import get_logger
 from backend.offline_mode import is_air_gapped
 from backend.prompts import build_generation_prompt, build_sentencia_tsj_prompt
-from backend.exporters.astro_exporter import export_as_astro_md, slugify_astro
-from backend.astro_publisher import get_publication_status, publish_article
 from backend.providers import ProviderConfigurationError, validate_local_endpoint
 from backend.rag_manager import (
-    ASTRO_READY_DIR,
     get_article_content,
     get_dpk_corpus_stats,
     index_legal_corpus_dpk,
@@ -50,7 +45,6 @@ from backend.scraper import extract_article_from_url, is_safe_url
 from backend.sentencia_extractor import extract_sentencia_metadata, is_sentencia_text
 from backend.seo_validator import audit_article_seo
 from backend.system_profiler import detect_system_resources
-from backend.studio_ai import router as studio_ai_router
 from backend.version import __version__
 
 logger = get_logger("app")
@@ -70,9 +64,8 @@ DEFAULT_TEMPERATURE = float(os.getenv("TEMPERATURE", "0.2"))
 DEFAULT_JURISDICTION = os.getenv("DEFAULT_JURISDICTION", "auto")
 CORS_ORIGINS = os.getenv(
     "CORS_ORIGINS",
-    "http://127.0.0.1:8000,http://localhost:8000,http://localhost:3000,http://127.0.0.1:3000,http://localhost:4321,http://127.0.0.1:4321",
+    "http://127.0.0.1:8000,http://localhost:8000",
 ).split(",")
-ASTRO_BASE_URL = os.getenv("ASTRO_BASE_URL", "http://localhost:3000")
 
 # Código de estado 422 agnóstico a versiones de Starlette (evita StarletteDeprecationWarning)
 HTTP_422_UNPROCESSABLE = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
@@ -128,7 +121,7 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan
 )
-app.include_router(studio_ai_router)
+
 
 # Configurar CORS restrictivo y seguro
 app.add_middleware(
@@ -199,7 +192,7 @@ class GenerateRequest(BaseModel):
     model: str | None = Field(None, max_length=100)
     temperature: float | None = Field(None, ge=0.0, le=1.5)
     jurisdiction: str | None = Field("auto", max_length=50, description="auto | venezuela | international")
-    editorial_mode: str | None = Field("magazine", pattern="^(magazine|classic|astro_editorial)$", description="magazine | classic | astro_editorial")
+    editorial_mode: str | None = Field("magazine", pattern="^(magazine|classic)$", description="magazine | classic")
     sentencia_metadata: dict[str, Any] | None = Field(None, description="Metadatos estructurados de sentencia TSJ")
 
     @field_validator("editorial_mode", mode="before")
@@ -207,8 +200,8 @@ class GenerateRequest(BaseModel):
     def validate_editorial_mode(cls, v):
         if v is None or v == "":
             return "magazine"
-        if v not in ("magazine", "classic", "astro_editorial"):
-            raise ValueError("editorial_mode debe ser 'magazine', 'classic' o 'astro_editorial'")
+        if v not in ("magazine", "classic"):
+            raise ValueError("editorial_mode debe ser 'magazine' o 'classic'")
         return v
 
     @field_validator("source_title", "source_url", "source_lang", "source_author", "source_date", "source_section", "custom_instructions", mode="before")
@@ -256,21 +249,6 @@ class SaveArticleRequest(BaseModel):
     jurisdiction: str | None = Field("auto", max_length=50)
     editorial_mode: str | None = Field("magazine", max_length=50)
 
-class GenerateHeaderImageRequest(BaseModel):
-    title: str = Field(..., min_length=3, max_length=300)
-    theme: str | None = Field("cybersecurity", max_length=50)
-    custom_prompt: str | None = Field(None, max_length=500)
-
-class ConvertAstroRequest(BaseModel):
-    title: str = Field(..., min_length=1, max_length=300)
-    markdown_content: str = Field(..., min_length=5, max_length=1000000)
-    metadata: dict[str, Any] | None = Field(default=None)
-    editorial_layout: bool = Field(default=True)
-
-class PublishArticleRequest(BaseModel):
-    slug: str = Field(..., min_length=1, max_length=200, description="Slug del artículo en astro_ready/ (sin .md)")
-    force: bool = Field(False, description="Reescribir aunque el publicado esté sincronizado")
-
 class SeoAuditRequest(BaseModel):
     markdown: str = Field(..., max_length=2000000, description="Contenido Markdown del artículo")
     jurisdiction: str | None = Field("auto", max_length=50, description="auto | venezuela | international")
@@ -299,8 +277,8 @@ class DPKIndexCorpusRequest(BaseModel):
 async def editorial_options():
     """Catálogo editorial unificado (fuente única de verdad en Python).
 
-    La GUI web consume este endpoint para poblar sus selects; así ninguna
-    opción de negocio vive en JavaScript (PLAN v4.0 — Fase 1)."""
+    Las interfaces Python consumen este endpoint para obtener las opciones
+    disponibles sin duplicar la configuración editorial."""
     from backend import editorial_catalog as cat
     return {
         "themes": [{"code": code, "icon": icon, "label": label} for code, icon, label in cat.THEMES],
@@ -561,143 +539,6 @@ async def get_single_article(filename: str):
         "content": content
     }
 
-@app.get("/api/export/astro/list")
-async def list_astro_articles_endpoint():
-    """Lista todos los artículos disponibles en formato Astro Markdown."""
-    try:
-        os.makedirs(ASTRO_READY_DIR, exist_ok=True)
-        files = [f for f in os.listdir(ASTRO_READY_DIR) if f.endswith(".md")]
-        return {
-            "status": "success",
-            "articles": files,
-            "count": len(files),
-            "directory": ASTRO_READY_DIR,
-        }
-    except Exception as e:
-        logger.error(f"Error listando artículos Astro: {e}")
-        raise HTTPException(status_code=500, detail=f"Error listando artículos Astro: {e!s}")
-
-@app.get("/api/export/astro/{slug}")
-async def get_astro_article_endpoint(slug: str, download: bool = False, format: str = "editorial"):
-    """
-    Obtiene o genera bajo demanda el archivo .md compatible con Astro Framework.
-    Soporta descarga directa (?download=true) o retorno en JSON para copiar en el portapapeles.
-    """
-    try:
-        clean_s = slugify_astro(slug.replace(".md", ""))
-        target_name = f"{clean_s}.md"
-        astro_path = os.path.join(ASTRO_READY_DIR, target_name)
-        use_editorial = format != "clean"
-
-        astro_content = None
-        if os.path.exists(astro_path) and use_editorial:
-            with open(astro_path, encoding="utf-8") as f:
-                astro_content = f.read()
-        else:
-            # Fallback dinámico: buscar en artículos existentes y convertir on-the-fly
-            raw_content = get_article_content(slug) or get_article_content(f"{slug}.md")
-            if not raw_content and slug != clean_s:
-                raw_content = get_article_content(clean_s) or get_article_content(f"{clean_s}.md")
-
-            if raw_content:
-                astro_content = export_as_astro_md(
-                    title=clean_s.replace("-", " ").title(),
-                    markdown_content=raw_content,
-                    metadata={"slug": clean_s},
-                    editorial_layout=use_editorial,
-                )
-                if use_editorial:
-                    os.makedirs(ASTRO_READY_DIR, exist_ok=True)
-                    with open(astro_path, "w", encoding="utf-8") as f:
-                        f.write(astro_content)
-
-        if not astro_content:
-            raise HTTPException(status_code=404, detail=f"Artículo '{slug}' no encontrado en formato Astro")
-
-        if download:
-            return FileResponse(
-                path=astro_path,
-                media_type="text/markdown",
-                filename=target_name,
-                headers={"Content-Disposition": f'attachment; filename="{target_name}"'},
-            )
-
-        return {
-            "status": "success",
-            "slug": clean_s,
-            "filename": target_name,
-            "content": astro_content,
-            "word_count": len(astro_content.split()),
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error obteniendo exportación Astro para '{slug}': {e}")
-        raise HTTPException(status_code=500, detail=f"Error en exportación Astro: {e!s}")
-
-@app.post("/api/export/astro/convert")
-async def convert_to_astro_endpoint(req: ConvertAstroRequest):
-    """Convierte texto Markdown en formato Astro Framework editorial bajo demanda."""
-    try:
-        compiled = export_as_astro_md(
-            title=req.title,
-            markdown_content=req.markdown_content,
-            metadata=req.metadata,
-            editorial_layout=req.editorial_layout,
-        )
-        return {
-            "status": "success",
-            "content": compiled,
-            "word_count": len(compiled.split()),
-        }
-    except Exception as e:
-        logger.error(f"Error convirtiendo a formato Astro: {e}")
-        raise HTTPException(status_code=500, detail=f"Error compilando para Astro: {e!s}")
-
-@app.get("/api/export/astro/styles.css")
-async def get_astro_styles_endpoint():
-    """Retorna la hoja de estilos CSS periodística editorial para Astro."""
-    css_path = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        "exporters",
-        "templates",
-        "editorial-newspaper.css",
-    )
-    if os.path.exists(css_path):
-        return FileResponse(css_path, media_type="text/css")
-    raise HTTPException(status_code=404, detail="Archivo CSS editorial no encontrado")
-
-@app.post("/api/export/publish")
-async def publish_to_blog_endpoint(req: PublishArticleRequest):
-    """
-    Publica un artículo astro_ready en el blog Astro estático:
-    valida el frontmatter contra el contrato de Content Collections,
-    copia el .md a blog/src/content/blog/ y sus imágenes a blog/public/images/articles/.
-    Idempotente por slug (action: created | updated | unchanged).
-    """
-    try:
-        result = publish_article(slug=req.slug, force=req.force)
-        if result.get("status") == "error":
-            msg = result.get("message", "Error publicando en el blog")
-            errors = result.get("errors")
-            raise HTTPException(status_code=400, detail={"message": msg, "errors": errors or []})
-        return result
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error publicando artículo '{req.slug}' en el blog: {e}")
-        raise HTTPException(status_code=500, detail=f"Error publicando en el blog: {e!s}")
-
-@app.get("/api/export/drafts")
-async def export_drafts_status_endpoint():
-    """Estado de publicación de los borradores astro_ready (synced/unsynced/unpublished/draft)."""
-    try:
-        drafts = get_publication_status()
-        return {"status": "success", "drafts": drafts, "count": len(drafts)}
-    except Exception as e:
-        logger.error(f"Error obteniendo estado de borradores: {e}")
-        raise HTTPException(status_code=500, detail=f"Error listando borradores: {e!s}")
-
 # ==============================================================================
 # ENDPOINTS IBM DATA PREP KIT (DPK)
 # ==============================================================================
@@ -756,79 +597,6 @@ async def data_prep_index_corpus_endpoint(req: DPKIndexCorpusRequest = DPKIndexC
     except Exception as e:
         logger.error(f"Error indexando corpus con DPK: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Error indexando corpus con DPK: {e!s}")
-
-PRELOADED_FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "preloaded.json")
-
-@app.get("/api/preloaded-file")
-async def get_preloaded_file():
-    """
-    Retorna la información de un archivo Markdown precargado por el selector CLI
-    (ejecutar_local.bat / cli_generator.py) para que la interfaz web lo cargue automáticamente.
-    """
-    if os.path.exists(PRELOADED_FILE_PATH):
-        try:
-            with open(PRELOADED_FILE_PATH, encoding="utf-8") as f:
-                data = json.load(f)
-            try:
-                os.remove(PRELOADED_FILE_PATH)
-            except Exception:
-                pass
-            return {"status": "success", "has_file": True, "data": data}
-        except Exception as e:
-            logger.warning(f"Error leyendo archivo de precarga: {e}")
-    return {"status": "success", "has_file": False, "data": None}
-
-@app.post("/api/generate-header-image")
-async def generate_header_image_endpoint(req: GenerateHeaderImageRequest):
-    """Genera una imagen de cabecera 16:9 SVG Cyber-Legal procedural."""
-    try:
-        result = await generate_header_image(
-            title=req.title,
-            theme=req.theme or "cybersecurity",
-            custom_prompt=req.custom_prompt
-        )
-        return result
-    except Exception as e:
-        logger.error(f"Error generando imagen de cabecera: {e}")
-        raise HTTPException(status_code=500, detail=f"Error generando imagen: {e!s}")
-
-@app.get("/api/download-proxy-image")
-async def download_proxy_image(image_url: str):
-    """
-    Descarga una imagen remota y la entrega como archivo descargable para evitar bloqueos CORS
-    con verificación anti-SSRF.
-    """
-    if not image_url.startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="URL de imagen inválida")
-
-    if not is_safe_url(image_url):
-        raise HTTPException(status_code=400, detail="URL de imagen rechazada por razones de seguridad (SSRF).")
-        
-    try:
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept": "image/webp,image/apng,image/*,*/*;q=0.8"
-        }
-        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-            resp = await client.get(image_url, headers=headers)
-            if resp.status_code == 200:
-                content_type = resp.headers.get("content-type", "image/jpeg")
-                ext = "jpg"
-                if "png" in content_type: ext = "png"
-                elif "webp" in content_type: ext = "webp"
-                elif "svg" in content_type: ext = "svg"
-                elif "gif" in content_type: ext = "gif"
-                
-                filename = f"imagen_cabecera_{int(time.time())}.{ext}"
-                return Response(
-                    content=resp.content,
-                    media_type=content_type,
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'}
-                )
-            raise HTTPException(status_code=400, detail="No se pudo descargar la imagen remota")
-    except Exception as e:
-        logger.error(f"Error en proxy de imagen {image_url}: {e}")
-        raise HTTPException(status_code=500, detail=f"Error descargando imagen: {e!s}")
 
 @app.post("/api/stop-generation")
 async def stop_generation_endpoint():
@@ -1019,16 +787,15 @@ async def generate_article_stream(req: GenerateRequest, request: Request):
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 # ==============================================================================
-# RAÍZ DE API (la interfaz Astro corre en :3000)
+# RAÍZ DE API
 # ==============================================================================
 
 @app.get("/")
 async def api_root():
-    """El Studio Astro reemplazó al frontend vanilla: la raíz informa el estado de la API."""
+    """La raíz informa el estado de la API local."""
     return {
         "app": "JullEditor API",
         "version": __version__,
         "docs": "/docs",
-        "studio": ASTRO_BASE_URL,
-        "message": "Backend Python activo. La interfaz editorial y el blog corren bajo Astro.",
+        "message": "API Python activa. La interfaz editorial principal es Python Textual.",
     }

@@ -1,14 +1,14 @@
 """
 CATÁLOGO EDITORIAL UNIFICADO — Fuente única de verdad (100% Python).
 
-Este módulo centraliza TODOS los menús y opciones del flujo editorial de
-JullEditor (espejo exacto de los selects de frontend/index.html):
+este módulo centraliza TODOS los menús y opciones del flujo editorial de
+JullEditor:
 especialidad temática, estilo editorial, voces/tonos VE, jurisdicciones,
 modelos Granite y extensiones objetivo. Lo consumen:
 
   * backend/cli_generator.py  -> asistente interactivo del .bat (modo texto)
   * backend/tui_app.py        -> interfaz TUI Textual (interfaz canónica v3.3+)
-  * backend/app.py            -> validación de payloads de la API web
+  * backend/app.py            -> validación de payloads de la API
 
 Principio rector del PLAN_OPTIMIZACION.md (Fase 1): ninguna opción vive en
 otro lenguaje; JS solo presenta lo que Python define aquí.
@@ -27,12 +27,11 @@ THEMES: list[tuple[str, str, str]] = [
 ]
 
 # ---------------------------------------------------------------------------
-# PASO 3 — Estilo editorial (botones segmentados Magazine/Clásico)
+# PASO 3 — Estilo editorial
 # ---------------------------------------------------------------------------
 EDITORIAL_MODES: list[tuple[str, str]] = [
     ("magazine", "📰 Revista Digital (3 Col. Interpretativo-Explicativo 2026)"),
     ("classic", "📝 Resumen Clásico Fiel (Síntesis Directa)"),
-    ("astro_editorial", "🚀 Astro Framework Editorial (3 Col. Periódico sha256.us)"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -123,7 +122,7 @@ def validate_config(config: dict[str, object]) -> list[str]:
     errors: list[str] = []
     if config.get("theme") not in theme_codes():
         errors.append(f"Tema inválido: {config.get('theme')!r}")
-    if config.get("editorial_mode") not in ("magazine", "classic", "astro_editorial"):
+    if config.get("editorial_mode") not in ("magazine", "classic"):
         errors.append(f"Estilo editorial inválido: {config.get('editorial_mode')!r}")
     if config.get("tone") not in tone_codes():
         errors.append(f"Tono inválido: {config.get('tone')!r}")

@@ -29,18 +29,6 @@ if errorlevel 1 (
     goto error
 )
 
-if not exist "frontend\node_modules\astro\bin\astro.mjs" (
-    echo [ERROR] No se encontro Astro instalado en frontend\node_modules.
-    echo Instala las dependencias npm antes de desconectar el equipo.
-    goto error
-)
-
-where node.exe >nul 2>&1
-if errorlevel 1 (
-    echo [ERROR] Node.js no esta instalado o no esta disponible en PATH.
-    goto error
-)
-
 if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" (
     set "PATH=%LOCALAPPDATA%\Programs\Ollama;%PATH%"
 )

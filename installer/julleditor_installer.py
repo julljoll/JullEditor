@@ -1,6 +1,6 @@
 """
 JullEditor Installer & Launcher GUI — 100% Python Nativo (tkinter).
-Sustituye la dependencia de Electron/Node.js para el empaquetado y arranque en Windows.
+Instalador auxiliar de Windows para preparar y arrancar la aplicación Python.
 
 Funciones principales:
 1. Ventana moderna Cyber-Legal con barra de progreso y estado detallado.
@@ -16,7 +16,6 @@ from __future__ import annotations
 import os
 import platform
 import queue
-import shutil
 import subprocess
 import sys
 import threading
@@ -59,17 +58,12 @@ def _create_desktop_shortcut() -> bool:
 
         shortcut_path = desktop_dir / "JullEditor.lnk"
         bat_target = PROJECT_ROOT / "ejecutar_local.bat"
-        icon_target = PROJECT_ROOT / "frontend" / "public" / "favicon.ico"
-
         ps_script = f"""
         $WshShell = New-Object -comObject WScript.Shell
         $Shortcut = $WshShell.CreateShortcut('{shortcut_path}')
         $Shortcut.TargetPath = '{bat_target}'
         $Shortcut.WorkingDirectory = '{PROJECT_ROOT}'
         $Shortcut.Description = 'JullEditor - Generador Editorial LegalTech con IBM Granite'
-        if (Test-Path '{icon_target}') {{
-            $Shortcut.IconLocation = '{icon_target}'
-        }}
         $Shortcut.Save()
         """
         subprocess.run(
@@ -231,7 +225,7 @@ class InstallerApp(tk.Tk):
 
     def _run_installer_worker(self):
         try:
-            self.set_status("1/5. Verificando entorno virtual (.venv)...", 10)
+            self.set_status("1/4. Verificando entorno virtual (.venv)...", 10)
             self.log("[PASO 1] Comprobando entorno virtual local...")
 
             if not VENV_DIR.exists():
@@ -249,7 +243,7 @@ class InstallerApp(tk.Tk):
 
             py_exe = _get_python_exe()
 
-            self.set_status("2/5. Verificando dependencias de Python...", 35)
+            self.set_status("2/4. Verificando dependencias de Python...", 35)
             self.log(f"[PASO 2] Instalando dependencias con: {py_exe}")
             res = subprocess.run(
                 [py_exe, "-m", "pip", "install", "--upgrade", "pip"],
@@ -266,36 +260,25 @@ class InstallerApp(tk.Tk):
             else:
                 self.log("[OK] Dependencias verificadas/instaladas.")
 
-            self.set_status("3/6. Instalando dependencias Astro...", 50)
-            node = shutil.which("node")
-            npm = shutil.which("npm.cmd" if _is_windows() else "npm")
-            if not node or not npm:
-                raise RuntimeError(
-                    "Astro requiere Node.js 22 o superior con npm. "
-                    "Instálalo desde https://nodejs.org/ y vuelve a iniciar el instalador."
-                )
-            self.log("[PASO 3] Instalando dependencias JavaScript con npm ci...")
+            self.set_status("3/4. Preparando Ollama e IBM Granite...", 60)
+            self.log("[PASO 3] Delegando la configuración local en backend.bootstrap...")
+            bootstrap = (
+                "from backend.bootstrap import run_bootstrap; "
+                "result = run_bootstrap(); "
+                "raise SystemExit(0 if result.get('model_ready') else 1)"
+            )
             res = subprocess.run(
-                [npm, "ci", "--include=optional", "--workspaces=false"],
-                cwd=str(PROJECT_ROOT / "frontend"),
+                [py_exe, "-c", bootstrap],
+                cwd=str(PROJECT_ROOT),
                 capture_output=True,
                 text=True,
             )
             if res.returncode != 0:
-                raise RuntimeError(f"Error instalando dependencias Astro: {res.stderr[-1000:]}")
-            self.log("[OK] Dependencias Astro instaladas.")
+                details = (res.stderr or res.stdout)[-1000:]
+                raise RuntimeError(f"No se pudo preparar Ollama/Granite: {details}")
+            self.log("[OK] Ollama e IBM Granite están listos.")
 
-            self.set_status("4/6. Ejecutando auto-arranque del sistema...", 65)
-            self.log("[PASO 4] Delegando validaciones en backend.bootstrap...")
-            res = subprocess.run(
-                [py_exe, str(RUN_PY), "--no-browser"],
-                capture_output=True,
-                text=True,
-                timeout=12,
-            )
-            self.log("[OK] Subrutinas de bootstrap inicializadas.")
-
-            self.set_status("5/6. Creando acceso directo en Escritorio...", 85)
+            self.set_status("4/4. Creando acceso directo en Escritorio...", 85)
             if _create_desktop_shortcut():
                 self.log("[OK] Acceso directo 'JullEditor' creado en el Escritorio.")
             else:

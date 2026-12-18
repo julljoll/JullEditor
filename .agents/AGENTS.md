@@ -1,13 +1,13 @@
 # Reglas Globales de Redacción Editorial y LegalTech (Modo Offline-First)
 
-Este espacio de trabajo está diseñado para operar como una estación editorial de artículos técnicos, jurídicos y de ciberseguridad. Studio y Writer usan **BeeAI Framework** con **IBM Granite 3.3** servido por Ollama local; la generación no requiere un proveedor de IA en la nube.
+Este espacio de trabajo está diseñado para operar como una estación editorial de artículos técnicos, jurídicos y de ciberseguridad. La interfaz Textual usa **BeeAI Framework** con **IBM Granite 3.3** servido por Ollama local; la generación principal no requiere un proveedor de IA en la nube.
 
 ## 1. Principio Fundamental de Entrada (Archivos Docling .MD / Texto Pegado > URLs)
 
 1. **Prioridad Absoluta a Docling .MD y Texto Pegado**:
    - En entornos locales o sin conexión a internet, la entrada principal para crear un artículo debe ser **cargar directamente el archivo `.md` estructurado desde Docling** o **pegar el texto/notas** en el campo fuente.
    - La ingesta de archivos Markdown de Docling permite extraer títulos limpios, estructurar secciones y clasificar temáticas sin fricción y con **0ms de latencia de red**.
-   - La extracción de una URL externa requiere conexión. En modo air-gapped, la URL solo se conserva como **metadato de atribución (`source_url`)**: el usuario debe pegar el texto o cargar el archivo local.
+   - La extracción de una URL externa requiere conexión y se ofrece mediante la API opcional. En modo air-gapped, usa texto pegado o archivos locales.
 
 2. **Fidelidad a las Fuentes**:
    - Reinterpretar el texto con vocabulario editorial propio en español técnico pero **preservando invariablemente la veracidad, cifras, citas y conclusiones del artículo original**.
@@ -15,8 +15,8 @@ Este espacio de trabajo está diseñado para operar como una estación editorial
 
 ## 2. Parámetros de Inferencia y Rendimiento Local (CPU/GPU)
 
-1. **Orquestación y modelo predeterminado**: BeeAI Framework conecta Studio y Writer con Ollama local. `granite3.3:2b` prioriza un menor consumo de memoria y es el modelo predeterminado; `granite3.3:8b` queda como alternativa manual para equipos con recursos holgados.
-   - El inicio predeterminado es la interfaz Python Textual (`python run.py`); usa BeeAI Framework para la inferencia local. BeeAI Framework no incorpora una interfaz editorial lista para usuario final. Astro Studio/Writer se conserva como ruta web opcional (`python run.py --web`).
+1. **Orquestación y modelo predeterminado**: La interfaz Python Textual usa BeeAI Framework con Ollama local. `granite3.3:2b` prioriza un menor consumo de memoria y es el modelo predeterminado; `granite3.3:8b` queda como alternativa manual para equipos con recursos holgados.
+   - El inicio predeterminado es `python run.py`. No hay frontend Astro/Node; FastAPI puede iniciarse por separado con `python run.py --api`.
 2. **Context Window & Tokens**: Mantener `num_predict` entre 3000 y 4096 tokens para asegurar respuestas completas sin saturar la memoria RAM.
 3. **Temperatura**: Usar `0.7` para redacción equilibrada o `0.3-0.5` para síntesis legal y técnica estricta.
 

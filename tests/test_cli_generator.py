@@ -1,68 +1,8 @@
-"""
-Pruebas unitarias para el generador CLI y el endpoint de precarga de archivos.
-Valida la selección de archivos, el endpoint /api/preloaded-file y el flujo de configuración TSJ con temp=0.0.
-"""
+"""Pruebas unitarias para la selección local de documentos del generador CLI."""
 
-import os
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
-from backend.app import PRELOADED_FILE_PATH, app
-from backend.cli_generator import find_available_md_files, save_preloaded_session
-
-client = TestClient(app)
-
-
-def test_get_preloaded_file_empty():
-    """Valida que /api/preloaded-file retorne has_file=False cuando no hay sesión guardada."""
-    if os.path.exists(PRELOADED_FILE_PATH):
-        os.remove(PRELOADED_FILE_PATH)
-
-    response = client.get("/api/preloaded-file")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "success"
-    assert data["has_file"] is False
-    assert data["data"] is None
-
-
-def test_save_and_get_preloaded_file(tmp_path):
-    """Valida el guardado y consumo del archivo precargado."""
-    dummy_file = tmp_path / "sentencia_prueba.md"
-    dummy_file.write_text("# Sentencia TSJ Sala Constitucional Nº 123\nTexto de prueba.", encoding="utf-8")
-
-    config = {
-        "theme": "sentencia_tsj",
-        "editorial_mode": "magazine",
-        "tone": "analista_tsj_revista",
-        "jurisdiction": "venezuela",
-        "temperature": 0.0,
-        "model": "granite3.3:2b",
-        "target_words": 1000,
-    }
-    parsed = {
-        "clean_title": "Sentencia TSJ Sala Constitucional Nº 123",
-        "cleaned_content": "Texto de prueba de la sentencia",
-    }
-
-    save_preloaded_session(dummy_file, config, parsed)
-    assert os.path.exists(PRELOADED_FILE_PATH)
-
-    # El endpoint debe leer y consumir (eliminar) el archivo
-    response = client.get("/api/preloaded-file")
-    assert response.status_code == 200
-    res_data = response.json()
-    assert res_data["status"] == "success"
-    assert res_data["has_file"] is True
-    assert res_data["data"]["title"] == "Sentencia TSJ Sala Constitucional Nº 123"
-    assert res_data["data"]["temperature"] == 0.0
-    assert res_data["data"]["tone"] == "analista_tsj_revista"
-    assert res_data["data"]["theme"] == "sentencia_tsj"
-
-    # Segunda lectura debe dar has_file=False (consumido)
-    second_resp = client.get("/api/preloaded-file")
-    assert second_resp.json()["has_file"] is False
+from backend.cli_generator import find_available_md_files
 
 
 def test_find_available_md_files():

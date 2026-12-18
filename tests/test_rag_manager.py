@@ -118,7 +118,6 @@ def test_save_final_article_preserves_editorial_legal_text(monkeypatch, tmp_path
     monkeypatch.setattr(rag_manager, "RAG_INPUTS_DIR", str(tmp_path / "inputs"))
     monkeypatch.setattr(rag_manager, "RAG_ARTICLES_DIR", str(tmp_path))
     monkeypatch.setattr(rag_manager, "LEGACY_ARTICLES_DIR", str(tmp_path / "articulos"))
-    monkeypatch.setattr(rag_manager, "ASTRO_READY_DIR", str(tmp_path / "astro_ready"))
     original = (
         "# Revisión jurídica\n\n"
         "El borrador menciona la Ley Orgánica de Protección de Datos Personales; "

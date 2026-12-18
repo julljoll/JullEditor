@@ -4,6 +4,16 @@ Todas las modificaciones notables a **JullEditor** están documentadas en este a
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Eliminado
+- Frontend Astro, dependencias Node, publicador web y rutas API usadas exclusivamente por Studio/Writer.
+- Adaptadores de proveedores cloud, flujo de precarga web y generación/proxy de imágenes no usados por la interfaz Python.
+
+### Cambiado
+- Textual queda como interfaz editorial principal con BeeAI Framework y Ollama local.
+- FastAPI se conserva como servicio Python opcional; las fuentes y artículos existentes permanecen intactos.
+
 ## [4.0.0] - 2026-11-13
 
 ### Añadido

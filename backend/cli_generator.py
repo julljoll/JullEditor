@@ -1,9 +1,7 @@
 """
 Generador CLI Interactivo en Python Puro para JullEditor.
 Permite seleccionar archivos Markdown / Docling / Sentencias TSJ,
-configurar parámetros idénticos a la interfaz web (con defaults:
-Sentencia TSJ, Revista Digital, Temp=0.0, VE, Granite 8B)
-y ejecutar la generación con streaming en consola o abrir la interfaz web.
+configurar parámetros editoriales y ejecutar la generación con streaming.
 """
 
 import asyncio
@@ -36,7 +34,6 @@ logger = get_logger("cli_generator")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("GRANITE_MODEL", cat.DEFAULT_MODEL)
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
-PRELOADED_FILE = WORKSPACE_ROOT / "backend" / "data" / "preloaded.json"
 
 
 def clear_screen():
@@ -394,7 +391,7 @@ def select_input_file(cli_arg_path: str | None = None) -> Path | None:
 
 
 def prompt_editorial_config(parsed_doc: dict[str, Any], is_tsj: bool) -> dict[str, Any]:
-    """Presenta las opciones de creación de artículos (con los mismos defaults del frontend)."""
+    """Presenta las opciones de creación con los valores del catálogo Python."""
     print()
     print("🎯 PASO 2/6: ESPECIALIDAD TEMÁTICA")
     print("-----------------------------------------------------------------------------------")
@@ -493,7 +490,7 @@ def prompt_editorial_config(parsed_doc: dict[str, Any], is_tsj: bool) -> dict[st
     selected_custom_instructions = ""
 
     if adv in ("s", "si", "y", "yes"):
-        # Slider tempSlider: min 0.05, max 1.0, step 0.05 (default web 0.2; CLI mantiene el ajuste conservador 0.0)
+        # Mantener una temperatura conservadora para el análisis técnico y jurídico.
         temp_input = input("Temperatura [0.0 - 1.0] (Enter para 0.0): ").strip()
         try:
             if temp_input:
@@ -633,51 +630,6 @@ async def stream_generation_cli(prompt: str, model: str, temperature: float) -> 
     return "".join(full_output)
 
 
-def save_preloaded_session(source_file: Path, config: dict[str, Any], parsed: dict[str, Any]):
-    """Guarda los datos para que el frontend web cargue este archivo automáticamente."""
-    PRELOADED_FILE.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "filename": source_file.name,
-        "title": parsed.get("clean_title") or source_file.stem.replace("_", " ").title(),
-        "content": parsed.get("cleaned_content", ""),
-        "theme": config["theme"],
-        "editorial_mode": config["editorial_mode"],
-        "tone": config["tone"],
-        "jurisdiction": config["jurisdiction"],
-        "temperature": config["temperature"],
-        "model": config["model"],
-        "target_words": config["target_words"],
-        "custom_instructions": config.get("custom_instructions", ""),
-    }
-    with open(PRELOADED_FILE, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"\n[OK] Sesión precargada guardada en: {PRELOADED_FILE}")
-
-
-def run_web_server():
-    """Inicia el servidor FastAPI uvicorn y abre el navegador."""
-    print("\n" + "=" * 83)
-    print("🌐 INICIANDO SERVIDOR WEB JULL EDITOR (http://127.0.0.1:8000)")
-    print("===================================================================================")
-    try:
-        import webbrowser
-
-        import uvicorn
-
-        def open_browser():
-            time.sleep(1.2)
-            webbrowser.open("http://127.0.0.1:8000")
-
-        import threading
-        threading.Thread(target=open_browser, daemon=True).start()
-
-        uvicorn.run("backend.app:app", host="127.0.0.1", port=8000, reload=False)
-    except KeyboardInterrupt:
-        print("\n[OK] Servidor detenido por el usuario.")
-    except Exception as e:
-        print(f"[ERROR] No se pudo arrancar el servidor web: {e}")
-
-
 def main():
     clear_screen()
     print_banner()
@@ -725,21 +677,7 @@ def main():
     # 3. Preguntar configuración editorial con defaults
     config = prompt_editorial_config(parsed, is_tsj)
 
-    # 4. Modo de ejecución
-    print("\n🚀 ¿CÓMO DESEAS EJECUTAR ESTA GENERACIÓN?")
-    print("-----------------------------------------------------------------------------------")
-    print("  [A] ⚡ Generación Directa en Terminal (Streaming + Auto-guardado RAG) [*]")
-    print("  [B] 🌐 Iniciar Servidor Web (Abre navegador con el archivo precargado)")
-    print("-----------------------------------------------------------------------------------")
-    exec_mode = input("Selecciona [A/B] (Enter para A): ").strip().upper() or "A"
-
-    if exec_mode == "B":
-        save_preloaded_session(source_path, config, parsed)
-        run_web_server()
-        return 0
-
-    # Sincronización con index.html: la jurisdicción "Auto" se resuelve siempre con
-    # sesgo Venezuela (única jurisdicción local soportada por el proyecto).
+    # La jurisdicción "Auto" se resuelve con el perfil local de Venezuela.
     if config["jurisdiction"] == "auto":
         config["_rag_jur_code"] = "ve"
 
@@ -748,7 +686,7 @@ def main():
         print("\n[ERROR] No es posible continuar sin Ollama en ejecución.")
         return 1
 
-    # RAG Context (igual criterio que el backend web: corpus legal Venezuela según jurisdicción)
+    # Recuperar contexto legal del corpus local cuando la jurisdicción lo requiere.
     rag_context = ""
     if config["jurisdiction"] in ("venezuela", "auto"):
         jur_code = "ve"

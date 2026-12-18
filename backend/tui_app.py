@@ -1,10 +1,10 @@
 """
 JullEditor — TUI Textual (Interfaz Canónica v3.3.0 · PLAN_OPTIMIZACION Fase 1)
 
-Interfaz de terminal rica (100% Python) espejo 1:1 del flujo de frontend/index.html:
+Interfaz editorial de terminal en Python:
 especialidad → estilo → tono VE → jurisdicción → ajustes avanzados → streaming
-en vivo con auto-guardado y auditoría SEO/jurídica. Reemplaza funcionalmente a
-la GUI JS como interfaz principal; los .bat siguen siendo el puente de entrada.
+en vivo con auto-guardado y auditoría SEO/jurídica. BeeAI Framework gestiona la
+generación local a través de Ollama.
 
 Uso:
     python -m backend.tui_app
@@ -35,7 +35,6 @@ from backend import editorial_catalog as cat
 from backend.cli_generator import (
     OLLAMA_BASE_URL,
     check_and_start_ollama,
-    save_preloaded_session,
 )
 from backend.docling_parser import parse_docling_markdown
 from backend.legal_validator import audit_legal_quality
@@ -92,7 +91,6 @@ class JullEditorTUI(App):
     BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
         ("ctrl+q", "quit", "Salir"),
         ("ctrl+s", "generate", "Generar Artículo"),
-        ("ctrl+b", "open_web", "Modo Web"),
     ]
 
     def __init__(self, source_file: Path | None = None):
@@ -158,7 +156,6 @@ class JullEditorTUI(App):
                 yield ConfigSummary(id="summary")
                 with Horizontal(id="actionBar"):
                     yield Button("⚡ Generar Artículo", variant="primary", id="btnGenerate")
-                    yield Button("🌐 Precargar en Web", variant="default", id="btnWeb")
         yield Footer()
 
     # ------------------------------------------------------------ helpers
@@ -220,18 +217,6 @@ class JullEditorTUI(App):
     async def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "btnGenerate":
             await self.action_generate()
-        elif event.button.id == "btnWeb":
-            self.action_open_web()
-
-    def action_open_web(self) -> None:
-        """Guarda sesión precargada e indica cómo abrir el modo web."""
-        log = self.query_one(RichLog)
-        if not self.source_file:
-            log.write("[red]⚠ Selecciona primero un archivo fuente.[/red]")
-            return
-        cfg = self._collect_config()
-        save_preloaded_session(self.source_file, cfg, self.parsed_doc)
-        log.write("[green]✔ Sesión precargada. Ejecuta:[/green] python run.py  (abre la web con este archivo)")
 
     async def action_generate(self) -> None:
         if self.is_generating:
