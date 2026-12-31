@@ -1,100 +1,65 @@
-# JullEditor v5 — Estación Jurídica, Forense y Editorial (JullAgent)
+# JullEditor v6.0 — Editor Nativo 100% Rust con IA Exclusiva IBM Granite
 
-Estación de trabajo local en español para **Derecho Civil venezolano**, **Informática Forense** y **Redacción Editorial SEO para Astro**, construida sobre **BeeAI Framework + IBM Granite 4.2 (vía Ollama) + Corpus Normativo Docling (BM25 local / OpenRAG)**.
+Estación de escritorio y CLI **100% en Rust** (sin Python, sin HTML/JS/CSS) para Windows, diseñada bajo el **marco determinista anti-alucinación de IBM** (`Granite 4.2` + `Granite Embedding` + corpus **IBM Docling**).
 
-## Principio de Diseño (Mitigación de Alucinaciones)
+## Dos Modos Especializados de Redacción
 
-1. **Herramientas deterministas producen hechos y citas:** Python calcula hashes (`SHA-256`, `SHA-512`, `MD5`), firmas mágicas, metadatos EXIF/`ffprobe`, plantillas procesales (Art. 340 y 174 CPC) y frontmatter YAML. Ninguna sección factual la escribe el LLM.
-2. **Recuperación con suelo determinista:** `KnowledgeBase` consulta **OpenRAG** si está configurado y activo, o degrada automáticamente al índice **BM25 local por artículo** sobre `Informacion_docling_rag/` (compatible 100 % con modo *air-gapped*).
-3. **Verificación trazable (`verify.py`):** Cada cita `[S#]`, artículo mencionado, número de Gaceta Oficial, cifra del caso, hash forense y porcentaje de similitud literal (8-gramas) se audita sin LLM antes de entregar el borrador.
+1. **Blog SEO → Astro Framework (`--esquema-astro`):**
+   - 3 perfiles de Frontmatter Zod para Astro: **Blog Estándar**, **Starlight Docs** y **Forense-Jurídico**.
+   - **Scorecard SEO (0–100)** en tiempo real con 12 criterios ponderados y vista previa **SERP de Google**.
+   - Reescritura segura con protección anti-SSRF, control de similitud por **8-gramas** y citas normativas verificadas `[S#]`.
+   - Acciones asistidas con IBM Granite (*Reescribir*, *Acortar*, *Citar `[S#]`*, *FAQ*).
 
----
+2. **Dictamen Pericial de Informática Forense y Jurídica:**
+   - 7 especialidades periciales (`whatsapp`, `audio`, `imagen`, `captura`, `documento`, `correo_red`, `sistema_logs`).
+   - Análisis determinista en Rust de archivos de evidencia (`SHA-256`, `SHA-512`, `MD5`, magic bytes vs. extensión, metadatos EXIF, patrones WhatsApp y `ffprobe` opcional) + hallazgos declarados por el perito.
+   - Bloqueo determinista de hashes/fechas inventadas y de afirmaciones prohibidas de autenticidad o manipulación.
+   - Exportación directa a `.md` y **`.docx`** listo para revisión y firma (con `[POR COMPLETAR]` resaltado en amarillo).
 
-## Requisitos e Instalación Rápida
+## Política Estricta de IA Exclusiva IBM
 
-- **Python 3.11 a 3.13** (`beeai-framework` aún no soporta Python 3.14; el proyecto configura `.venv` con **Python 3.12** mediante `uv`).
-- **Ollama** activo localmente (`http://127.0.0.1:11434`).
-- Opcional para metadatos de audio forense: `ffprobe` (FFmpeg).
+`src/config.rs` y `src/llm.rs` aplican una **lista blanca estricta**: únicamente se permiten modelos de la familia **IBM Granite** (`granite4.2:8b`, `granite4.2:3b` y `granite-embedding:278m`). Cualquier modelo externo es rechazado antes de invocar a Ollama.
 
-```powershell
-# 1. Crear entorno Python 3.12 e instalar dependencias
-uv venv --python 3.12 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements-agent.txt
-
-# 2. Descargar el modelo IBM Granite recomendado (o granite4.2:3b en equipos < 12 GB RAM)
-ollama pull granite4.2:8b
-
-# 3. Diagnosticar el entorno
-.venv\Scripts\python.exe -m backend.jull_agent doctor
-```
-
-En Windows también puedes hacer doble clic o ejecutar directamente:
-
-```bat
-ejecutar_local.bat
-```
-
----
-
-## Uso de la Estación Web Local (HU-1 a HU-4)
+## Instalación Integral en Windows (Binario + Ollama + Modelos IBM + RAG)
 
 ```powershell
-python run.py --open
-# o bien:
-.venv\Scripts\python.exe -m backend.jull_agent web --host 127.0.0.1 --port 8000
+# Instalación completa (compila release, instala Ollama si falta, descarga los 3 modelos IBM, pre-indexa Docling y crea acceso directo en Escritorio)
+.\instalar_windows.ps1
+
+# O sólo el modelo recomendado según tu RAM + embeddings
+.\instalar_windows.ps1 -SoloRecomendado
+
+# Abrir el editor gráfico nativo
+.\ejecutar_local.bat
 ```
 
-Abre `http://127.0.0.1:8000` en el navegador:
-
-- **1. Diagnóstico (`Doctor` — HU-1):** Semáforo en tiempo real de Python, BeeAI, Ollama, modelo Granite, corpus Docling local, OpenRAG y herramientas forenses, más buscador normativo directo.
-- **2. Civil Venezuela (`Art. 340 CPC` — HU-2):** Formulario guiado para **Demandas** y **Diligencias** sin editar JSON, con validación en vivo de los 9 ordinales del artículo 340 del Código de Procedimiento Civil.
-- **3. Peritaje Forense Digital (HU-3):** Panel dividido entre los **hechos medidos por Python** (con copiado en un clic de `SHA-256`, `SHA-512` y `MD5`, contraste de firma mágica vs. extensión, EXIF/`ffprobe` y patrones WhatsApp) y el **borrador asistido**.
-- **4. Inspector Interactivo de Citas `[S#]` y Firma `.docx` (HU-4):** En todos los modos, hacer clic sobre cualquier etiqueta `[S1]`, `[S2]`… resalta y muestra el pasaje exacto recuperado del corpus, permitiendo exportar el borrador en `.md` o **`.docx` listo para revisión y firma**.
-
----
-
-## Uso por Línea de Comandos (CLI)
+## Uso por CLI (`julleditor.exe`)
 
 ```powershell
-# Diagnóstico del entorno (añade --json para salida estructurada)
-.venv\Scripts\python.exe -m backend.jull_agent doctor
+# Abrir editor gráfico (también funciona haciendo doble clic en julleditor.exe)
+.\target\release\julleditor.exe gui
 
-# Modo Blog SEO -> Markdown para Astro (+ copia .docx opcional)
-.venv\Scripts\python.exe -m backend.jull_agent blog --url https://ejemplo.com/post --palabras 1200 --docx
-.venv\Scripts\python.exe -m backend.jull_agent blog --archivo fuente.md --fuente-url https://ejemplo.com/post
+# Diagnóstico del entorno
+.\target\release\julleditor.exe doctor
 
-# Modo Forense (audio, nota de voz, fotografía, captura, WhatsApp)
-.venv\Scripts\python.exe -m backend.jull_agent forense evidencia.jpg --expediente MP-2026-01 --objeto "Verificar integridad" --docx
+# Instalar Ollama y modelos IBM desde Rust
+.\target\release\julleditor.exe setup-windows
 
-# Modo Civil (generar plantilla JSON y redactar demanda o diligencia)
-.venv\Scripts\python.exe -m backend.jull_agent plantilla demanda > caso.json
-.venv\Scripts\python.exe -m backend.jull_agent civil --datos caso.json --docx
+# Redactar artículo SEO para Astro (por tema o URL)
+.\target\release\julleditor.exe blog --tema "Cadena de custodia en evidencia digital" --esquema-astro forense --docx
+.\target\release\julleditor.exe blog --url https://ejemplo.com/articulo --palabras 1200 --docx
 
-# Indexar corpus en OpenRAG (opcional, requiere OPENRAG_URL y OPENRAG_API_KEY en .env)
-.venv\Scripts\python.exe -m backend.jull_agent indexar
+# Redactar dictamen forense (desde archivos de evidencia o JSON del perito)
+.\target\release\julleditor.exe forense evidencia.png --materia whatsapp --expediente MP-2026-01 --objeto "Verificar integridad" --docx
+.\target\release\julleditor.exe plantilla informe_forense > caso.json
+.\target\release\julleditor.exe forense --datos caso.json --docx
+
+# Búsqueda directa en el corpus RAG local (BM25 + RRF IBM Embedding)
+.\target\release\julleditor.exe buscar "cadena de custodia hash" --modo forense
 ```
-
----
-
-## Variables de Entorno (`.env`)
-
-Copia [.env.agent.example](.env.agent.example) a `.env` (el lanzador `run.py` lo hace automáticamente si no existe):
-
-| Variable | Valor por defecto | Descripción |
-|---|---|---|
-| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Endpoint local de Ollama |
-| `JULL_MODEL` | *(automático)* | `granite4.2:8b` (≥ 12 GB RAM) o `granite4.2:3b` (< 12 GB RAM) |
-| `JULL_NUM_CTX` | `16384` | Ventana de contexto solicitada a Ollama |
-| `JULLEDITOR_AIR_GAPPED` | `0` | `1` bloquea descargas web externas y servidores OpenRAG fuera de loopback |
-| `OPENRAG_URL` / `OPENRAG_API_KEY` | *(vacío)* | Si se definen y responden, activa recuperación semántica vía OpenRAG |
-| `JULL_FM_DATE_FIELD` | `pubDate` | Campo de fecha en el frontmatter YAML de Astro |
-
----
 
 ## Pruebas Automatizadas
 
 ```powershell
-python run.py --test
-# o directamente:
-.venv\Scripts\python.exe -m pytest tests/ -v
+cargo test
 ```

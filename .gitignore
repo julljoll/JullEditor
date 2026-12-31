@@ -1,17 +1,9 @@
-# Entornos virtuales y caché de Python
-.venv/
-venv/
-env/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.pytest_cache/
-.ruff_cache/
+# Build de Rust / Cargo
+target/
+dist/
 
-# Caché de índice local y salidas temporales
+# Caché del índice RAG local y embeddings IBM
 .jull_cache/
-.julleditor_db/
 tmp/
 logs/
 *.log
@@ -23,7 +15,6 @@ logs/
 **/.env
 **/.env.*
 !.env.agent.example
-!.env.example
 
 # Salidas generadas por el operador
 Articulos Generados/

@@ -15,7 +15,6 @@ Recuperar documentos no evita que el modelo cite lo que no recuperó o invente s
 | `GACETA_NO_VERIFICADA` | warn | Gaceta no consta en el contexto |
 | `PARRAFO_SIN_CITA` | warn | artículos sin `[S#]` |
 | `DOCTRINA_COMO_FUNDAMENTO` | warn | doctrina usada como norma |
-| `SIMILITUD_FUENTE` | warn/error | copia literal (blog) |
 
 ## Límites
 Comprueba **trazabilidad**, no **verdad**: un artículo recuperado puede estar derogado o mal aplicado. Es un filtro previo a la revisión humana, no un sustituto.
